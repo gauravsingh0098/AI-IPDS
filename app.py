@@ -51,6 +51,7 @@ from typing import Optional
 
 from sentinel_settings import SentinelSettings
 from sentinel_agents import SentinelAgentOrchestrator
+from altron import AltronBrain, AltronPolicy, HoneyPortManager
 
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -1039,6 +1040,12 @@ class IPDSWindow(QMainWindow):
         log.info("[StartupTiming] Detection engine initialized: %.3fs", time.perf_counter() - self._startup_t0)
         self.metrics  = MetricsTracker()
         self.sentinel_settings = SentinelSettings()
+        self.altron_policy = AltronPolicy()
+        self.altron_brain = AltronBrain(self.altron_policy)
+        self.altron_honeypot = HoneyPortManager()
+        self._altron_latest_incident = None
+        self._altron_pending_incidents = []
+        self._altron_incident_lock = Lock()
         self._sentinel_signals = SentinelSignals(self)
         self._sentinel_signals.result.connect(self._on_sentinel_result)
         self._sentinel_signals.progress.connect(self._on_sentinel_progress)
@@ -1453,6 +1460,21 @@ class IPDSWindow(QMainWindow):
         for a in alerts:
             self.metrics.on_alert(a, src_ip=p.get("src",""))
             self.db.save_alert(p, a)
+
+            # ALTRON receives the same real detection event as a structured incident.
+            try:
+                incident = self.altron_brain.ingest_incident({
+                    "source_ip": p.get("src", ""), "severity": a.get("sev", "INFO"),
+                    "category": a.get("cat", ""), "signature": a.get("msg", ""),
+                    "threat_score": a.get("threat_score", 0),
+                })
+                self._altron_latest_incident = incident["id"]
+                with self._altron_incident_lock:
+                    self._altron_pending_incidents.append(incident)
+                    if len(self._altron_pending_incidents) > 100:
+                        self._altron_pending_incidents = self._altron_pending_incidents[-100:]
+            except Exception as exc:
+                log.error("[ALTRON] Incident intake failed: %s", exc)
 
             # Queue local Ollama investigation without blocking packet capture/UI.
             try:
