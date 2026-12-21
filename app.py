@@ -1987,6 +1987,8 @@ class IPDSWindow(QMainWindow):
         for incident in pending:
             payload = json.dumps(incident, ensure_ascii=True)
             self._js("if(window.ingestAltronIncident)window.ingestAltronIncident(" + payload + ");")
+        if pending:
+            self._push_altron_status()
 
     def _push_altron_status(self):
         try:
@@ -2011,7 +2013,9 @@ class IPDSWindow(QMainWindow):
             if action == "set_enabled" and isinstance(command.get("enabled"), bool):
                 enabled = command["enabled"]
                 self.altron_policy.update({"enabled": enabled})
-                self.sentinel_settings.update({"ai_enabled": enabled})
+                sentinel_policy = self.sentinel_settings.update({"ai_enabled": enabled})
+                policy_payload = json.dumps(sentinel_policy, ensure_ascii=True)
+                self._js("if(window.sentinelApplySettings)window.sentinelApplySettings(" + policy_payload + ");")
                 if not enabled:
                     self.altron_honeypot.stop()
                 log.warning("[ALTRON] Defence layer %s", "enabled" if enabled else "disabled")
