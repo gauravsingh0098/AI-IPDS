@@ -98,7 +98,7 @@ class AltronBrain:
             protected = any(ip in ipaddress.ip_network(net) for net in policy["protected_ips"])
         except ValueError: pass
         if protected: action = "HUMAN_REVIEW"
-        auto = policy["enabled"] and policy["automation_level"] == "autonomous" and action in policy["auto_actions"] and action in self.REVERSIBLE and not protected
+        auto = policy["enabled"] and policy["automation_level"] == "autonomous" and action in policy["auto_actions"] and action in AltronPolicy.REVERSIBLE and not protected
         return {"action": action, "execution": "eligible_for_policy_execution" if auto else "recommendation_only",
             "requires_approval": not auto, "reason": "Proportionate action selected from severity and score; protected assets are excluded.",
             "rollback": action in {"TEMP_BLOCK", "RATE_LIMIT"}}
