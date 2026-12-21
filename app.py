@@ -2056,7 +2056,7 @@ class IPDSWindow(QMainWindow):
             self._js("if(window.ingestAltronTaskResult)window.ingestAltronTaskResult(" + payload + ");")
             os.makedirs("logs", exist_ok=True)
             with open("logs/altron_tasks.jsonl", "a", encoding="utf-8") as fh:
-                fh.write(json.dumps(result, ensure_ascii=True) + "\\n")
+                fh.write(json.dumps(result, ensure_ascii=True) + "\n")
         except (OSError, TypeError, ValueError) as exc:
             log.error("[ALTRON] Task result handling failed: %s", exc)
 
