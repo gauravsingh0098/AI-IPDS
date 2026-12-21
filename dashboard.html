@@ -687,6 +687,8 @@ block below.                     ║
 
 
 /* ALTRON global mode switch */
+body.altron-mode #sysmonBar{display:none!important}
+
 #altron-master-toggle{position:fixed!important;top:14px!important;right:18px!important;z-index:10050!important;min-width:142px;padding:10px 16px!important;border-radius:999px!important;background:rgba(22,7,11,.96)!important;backdrop-filter:blur(14px);box-shadow:0 5px 24px rgba(0,0,0,.35);border:1px solid rgba(255,55,82,.65)!important;color:#ff9aaa!important;font-weight:800!important;letter-spacing:.8px}
 #altron-master-toggle.is-on{background:linear-gradient(135deg,#8e1028,#e51d42)!important;border-color:#ff718b!important;color:#fff!important;box-shadow:0 0 24px rgba(255,25,60,.42)}
 body.altron-mode{background:#080406!important;color:#fff0f2!important}
@@ -4019,7 +4021,7 @@ setInterval(geoAdvanceTimeline, 3600000);
   </div>
   <div class="altron-section-label">LIVE INCIDENT TELEMETRY · REAL IPDS EVENTS ONLY</div>
   <article class="altron-panel altron-wide"><div class="altron-panel-head"><h2>INCIDENT STREAM</h2><span>BACKEND EVENTS</span></div><div id="altron-incident-list" class="altron-incident-list"><div class="altron-empty">No ALTRON incidents received yet. Start capture to feed real telemetry.</div></div></article>
-  <article class="altron-panel" style="margin-top:1rem"><div class="altron-panel-head"><h2>SOC OPERATIONS DOCUMENTATION</h2><span>RUNBOOK</span></div><p>Evidence preservation, incident triage, scope validation, least-disruptive containment, administrator approval for high-impact actions, audit logging and verified recovery.</p><button class="altron-action" type="button" onclick="altronOpenDocs()">OPEN SOC PLAYBOOK</button></article>
+  <article class="altron-panel" style="margin-top:1rem"><div class="altron-panel-head"><h2>SOC OPERATIONS DOCUMENTATION</h2><span>RUNBOOK</span></div><p>Evidence preservation, incident triage, scope validation, least-disruptive containment, administrator approval for high-impact actions, audit logging and verified recovery.</p></article>
  </div>
 </section>
 
