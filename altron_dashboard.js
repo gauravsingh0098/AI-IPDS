@@ -55,6 +55,14 @@
   }
   window.ingestAltronStatus = renderStatus;
   window.ingestAltronIncident = addIncident;
+  window.ingestAltronInvestigation = result => {
+    const host = $("altron-investigation-result");
+    if (!host || !result) return;
+    host.textContent = "INCIDENT " + result.incident_id + " · " +
+      (result.response_plan ? result.response_plan.action : "REVIEW") + " · " +
+      (result.observed_facts || []).join(" | ") + " · Evidence gaps: " +
+      (result.evidence_gaps || []).join("; ");
+  };
   window.altronSetEnabled = on => send({action:"set_enabled", enabled:!!on});
   window.altronSetAutomation = level => send({action:"set_automation", level:String(level)});
   window.altronHoneypot = on => send({action:on ? "honeypot_start" : "honeypot_stop"});
@@ -66,7 +74,12 @@
     const automation = $("altron-automation-select");
     if (automation) automation.addEventListener("change", () => window.altronSetAutomation(automation.value));
     const honey = $("altron-honeypot-toggle");
-    if (honey) honey.addEventListener("click", () => window.altronHoneypot(honey.dataset.active !== "true"));
+    if (honey) honey.addEventListener("click", () => {
+      const active = honey.dataset.active !== "true";
+      honey.dataset.active = active ? "true" : "false";
+      honey.textContent = active ? "STOP HONEY PORTS" : "START HONEY PORTS";
+      window.altronHoneypot(active);
+    });
     const investigate = $("altron-investigate-btn");
     if (investigate) investigate.addEventListener("click", window.altronInvestigateLatest);
     applyTheme(false);
