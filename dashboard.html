@@ -4141,6 +4141,7 @@ setInterval(geoAdvanceTimeline, 3600000);
           <select id="altron-automation-select"><option value="manual">Manual</option><option value="assisted" selected>Assisted</option><option value="autonomous">Autonomous · reversible allowlist only</option></select>
         </label>
         <button class="altron-action" id="altron-investigate-btn">INVESTIGATE LATEST INCIDENT</button>
+      <div class="altron-note" id="altron-investigation-result">No investigation requested yet.</div>
       </div>
       <div class="altron-note">High-impact actions always require administrator approval. Protected assets are excluded from automatic containment. Every action must be audited and verified.</div>
     </article>
@@ -4148,7 +4149,7 @@ setInterval(geoAdvanceTimeline, 3600000);
       <div class="altron-panel-head"><h2>HONEYPOT / HONEY PORTS</h2><span>LOOPBACK LAB</span></div>
       <p>Controlled TCP listeners record connection metadata and a hash of a bounded sample. No command execution, shell or external binding.</p>
       <div class="altron-honey-ports" id="altron-honeypot-ports">None</div>
-      <button class="altron-action" id="altron-honeypot-toggle" data-active="false" onclick="this.dataset.active=this.dataset.active!=='true'?'true':'false';this.textContent=this.dataset.active==='true'?'STOP HONEY PORTS':'START HONEY PORTS'">START HONEY PORTS</button>
+      <button class="altron-action" id="altron-honeypot-toggle" data-active="false" >START HONEY PORTS</button>
     </article>
     <article class="altron-panel">
       <div class="altron-panel-head"><h2>CAPABILITIES</h2><span>AVAILABLE MODULES</span></div>
