@@ -723,10 +723,10 @@ button:disabled { opacity:.42; cursor:not-allowed; transform:none; }
 .nav-btn, .ctrl-btn, .btn-primary, .btn-secondary { min-height:36px; padding:8px 14px; }
 .geo-visual-layout { display:grid; grid-template-columns:minmax(0,1fr) 250px; gap:14px; align-items:stretch; }
 #geoMapWrap { min-width:0; height:480px; border-radius:16px; background:radial-gradient(ellipse at 50% 42%,#0b2435 0%,#030b15 62%,#01050c 100%); box-shadow:inset 0 0 70px rgba(0,170,220,.12),0 0 0 1px rgba(110,220,255,.13); }
-#geoGlobe { position:absolute; inset:0; display:none; overflow:hidden; cursor:grab; }
+#geoGlobe { position:absolute; inset:0; display:block; opacity:0; overflow:hidden; cursor:grab; transition:opacity .25s ease; }
 #geoGlobe:active { cursor:grabbing; }
 #geoGlobe canvas { display:block; width:100%; height:100%; outline:none; }
-#geoMapWrap.globe-ready #geoGlobe { display:block; }
+#geoMapWrap.globe-ready #geoGlobe { opacity:1; }
 #geoMapWrap.globe-ready::after { opacity:.25; pointer-events:none; }
 .geo-globe-side { display:flex; flex-direction:column; gap:10px; min-width:0; }
 .geo-glass-panel { padding:14px; border-radius:15px; border:1px solid rgba(165,220,245,.15); background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.018)); backdrop-filter:blur(18px); box-shadow:inset 0 1px 0 rgba(255,255,255,.08); }
@@ -2453,8 +2453,7 @@ function showTab(tab) {
   if (tab==='flow' && window._initFlowCanvas) window._initFlowCanvas();
   if (tab==='overview') {
     console.log('[GeoIntel] Overview GeoIP widgets activated');
-    // Map must be (re-)initialised after tab becomes visible, because the canvas
-    // has clientWidth = 0 while the tab is hidden (display:none).
+    // Re-initialise after Overview becomes visible so the renderer can measure its container.
     setTimeout(function() {
       try {
         // Always re-size/init the map so it fills the visible Overview map
@@ -2468,7 +2467,7 @@ function showTab(tab) {
         }
         // Empty GeoIP state is intentional until the Python backend supplies real observations.
       } catch(e) {
-        console.error('[GeoIntel] Tab activation error:', e.message, e.stack);
+        console.error('[GeoIntel] Overview activation error:', e.message, e.stack);
       }
     }, 30);
   }
