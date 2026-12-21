@@ -6,6 +6,7 @@ from altron.honeypot import HoneyPortManager
 from altron.redteam import RedTeamScope, PassiveWebAssessment
 from altron.threat_intel import ThreatIntelStore
 from altron.protection import ProtectionPlanner
+from altron.assistant import AltronTaskAssistant
 
 class AltronTests(unittest.TestCase):
     def test_policy_allowlist(self):
@@ -51,6 +52,21 @@ class AltronTests(unittest.TestCase):
     def test_protection_actions_are_approval_gated(self):
         proposal = ProtectionPlanner().propose("database", "Suspicious database activity")
         self.assertEqual(proposal.action, "DATABASE_READ_ONLY")
-        self.assertTrue(proposal.approval_required))
+        self.assertTrue(proposal.approval_required)
+
+    def test_task_assistant_uses_safe_fallback_without_local_model(self):
+        with tempfile.TemporaryDirectory() as d:
+            policy = AltronPolicy(str(Path(d) / "policy.json"))
+            brain = AltronBrain(policy, str(Path(d) / "audit.jsonl"))
+            evidence = EvidenceVault(str(Path(d) / "evidence"))
+            intel = ThreatIntelStore(str(Path(d) / "intel.sqlite3"))
+            scope = RedTeamScope([])
+            assistant = AltronTaskAssistant(
+                lambda: {"ollama_base_url": "https://invalid", "ollama_model": "test"},
+                brain, evidence, intel, scope, ProtectionPlanner())
+            caps = assistant.handle("show capabilities")
+            self.assertEqual(caps["intent"], "capabilities")
+            lookup = assistant.handle("lookup IOC 192.0.2.10")
+            self.assertEqual(lookup["result"]["reputation"], "unknown"))
 
 if __name__ == "__main__": unittest.main()
