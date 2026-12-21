@@ -1849,7 +1849,7 @@ window.ingestAlert = function(alert) {
     autoBlockIP(a.src_ip, a.type, a.severity);
   }
 
-  // ── Geo bridge: feed every alert IP into the Geo tab immediately ──────────
+  // ── Geo bridge: feed every alert IP into the Overview GeoIP widgets immediately ──────────
   // window._geoStubFromAlert is defined in the geo-intel-script block below.
   // Use a guard so this is a no-op if geo script hasn't loaded yet.
   if (typeof window._geoStubFromAlert === 'function') {
@@ -1865,7 +1865,7 @@ window.ingestAlert = function(alert) {
   // Debounce heavy re-renders: schedule once, cancel previous pending call
   _scheduleHeavyRender();
 
-  // Geo tab live update — only refresh the table if the geo tab is visible
+  // Overview GeoIP live update — refresh the table while Overview is visible
   // (cheap check: avoid touching the DOM when user is on another tab)
   (function() {
     var geoPanel = document.getElementById('tab-overview');
@@ -2953,11 +2953,10 @@ window.ingestGeoData = function(data) {
     renderGeoTor();
     renderGeoTable();
     // Initialise the map canvas if not done yet (handles the case where
-    // Python pushes data before the user has opened the geo tab).
+    // Python pushes data before the Overview GeoIP widgets initialise).
     // Refresh only the 3D globe using genuine backend GeoIP observations.
     _geoGlobeRefresh();
-    // If the pending-init flag was set (data arrived before tab was opened),
-    // try to init now in case the tab has since been shown.
+    // If data arrived before the Overview map initialised, refresh it now.
     _updateCountryFilter();
 
     // Hide map empty-state overlay whenever we have real rows
@@ -2973,7 +2972,7 @@ window.ingestGeoData = function(data) {
 
 // ── Alert → Geo bridge ────────────────────────────────────────────────────────
 // Called by window.ingestAlert (main dashboard script) every time a packet/alert
-// arrives.  Creates a minimal geo stub row so IPs appear in the Geo tab
+// arrives.  Creates a minimal geo stub row so IPs appear in the Overview IP table
 // immediately — before Python's 3-second _flush_geo cycle runs.
 // When the real ingestGeoData payload arrives, the full row merges in and
 // overwrites the stub (the UPSERT logic in ingestGeoData replaces by IP key).
@@ -3865,7 +3864,7 @@ function geoGlobeToggleRotate() {
   if (btn) btn.textContent = _geoGlobeRotate ? 'Ⅱ Pause rotation' : '▶ Resume rotation';
 }
 
-// Called when the Geo tab becomes visible.
+// Called when the Overview GeoIP map is initialised or refreshed.
 window._geoInitMap = function() {
   _geoGlobeInit();
   _geoGlobeRefresh();
