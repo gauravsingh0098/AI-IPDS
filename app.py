@@ -46,11 +46,16 @@ from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from logging.handlers import RotatingFileHandler
-from threading import Event, Lock, Timer
+from threading import Event, Lock, Timer, Thread
 from typing import Optional
 
 from sentinel_settings import SentinelSettings
 from sentinel_agents import SentinelAgentOrchestrator
+from altron import AltronBrain, AltronPolicy, HoneyPortManager, EvidenceVault
+from altron.protection import ProtectionPlanner
+from altron.redteam import RedTeamScope, PassiveWebAssessment
+from altron.threat_intel import ThreatIntelStore
+from altron.assistant import AltronTaskAssistant
 
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -1023,6 +1028,10 @@ class SentinelSignals(QObject):
     progress = pyqtSignal(dict)
 
 
+class AltronTaskSignals(QObject):
+    result = pyqtSignal(dict)
+
+
 class IPDSWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -1039,6 +1048,24 @@ class IPDSWindow(QMainWindow):
         log.info("[StartupTiming] Detection engine initialized: %.3fs", time.perf_counter() - self._startup_t0)
         self.metrics  = MetricsTracker()
         self.sentinel_settings = SentinelSettings()
+        self.altron_policy = AltronPolicy()
+        self.altron_brain = AltronBrain(self.altron_policy)
+        self.altron_honeypot = HoneyPortManager()
+        self.altron_evidence = EvidenceVault()
+        self.altron_protection = ProtectionPlanner()
+        self.altron_threat_intel = ThreatIntelStore()
+        self.altron_redteam_scope = RedTeamScope(self.altron_policy.get().get("redteam_scope", []))
+        self.altron_redteam = PassiveWebAssessment(self.altron_redteam_scope)
+        self.altron_assistant = AltronTaskAssistant(
+            self.sentinel_settings.get, self.altron_brain, self.altron_evidence,
+            self.altron_threat_intel, self.altron_redteam_scope, self.altron_protection)
+        self._altron_task_signals = AltronTaskSignals(self)
+        self._altron_task_signals.result.connect(self._on_altron_task_result)
+        self._altron_latest_incident = None
+        self._altron_task_lock = Lock()
+        self._altron_task_running = False
+        self._altron_pending_incidents = []
+        self._altron_incident_lock = Lock()
         self._sentinel_signals = SentinelSignals(self)
         self._sentinel_signals.result.connect(self._on_sentinel_result)
         self._sentinel_signals.progress.connect(self._on_sentinel_progress)
@@ -1454,6 +1481,46 @@ class IPDSWindow(QMainWindow):
             self.metrics.on_alert(a, src_ip=p.get("src",""))
             self.db.save_alert(p, a)
 
+            # ALTRON receives the same real detection event as a structured incident.
+            try:
+                incident = self.altron_brain.ingest_incident({
+                    "source_ip": p.get("src", ""), "severity": a.get("sev", "INFO"),
+                    "category": a.get("cat", ""), "signature": a.get("msg", ""),
+                    "threat_score": a.get("threat_score", 0),
+                })
+                self._altron_latest_incident = incident["id"]
+                with self._altron_incident_lock:
+                    self._altron_pending_incidents.append(incident)
+                    if len(self._altron_pending_incidents) > 100:
+                        self._altron_pending_incidents = self._altron_pending_incidents[-100:]
+
+                # First live ALTRON response adapter: reversible, five-minute
+                # temporary blocking only. It is opt-in and policy-gated.
+                altron_policy = self.altron_policy.get()
+                plan = self.altron_brain.plan_response(incident)
+                if (altron_policy["enabled"]
+                        and altron_policy["automation_level"] == "autonomous"
+                        and plan["execution"] == "eligible_for_reviewed_adapter"
+                        and plan["action"] == "TEMP_BLOCK"):
+                    source_ip = incident["source_ip"]
+                    if source_ip != "unknown" and not self.response.is_blocked(source_ip):
+                        self.response.respond(
+                            source_ip, "TEMP_BLOCK",
+                            "ALTRON policy: " + incident["signature"][:180],
+                            duration_seconds=300,
+                        )
+                        engine_state = self.response.is_blocked(source_ip)
+                        self.altron_brain.record_action(
+                            incident["id"], "TEMP_BLOCK",
+                            "registered" if engine_state else "not_registered",
+                            actor="ALTRON",
+                            details={"response_engine_state": engine_state,
+                                     "firewall_rule_verification": "not_independently_available",
+                                     "duration_seconds": 300},
+                        )
+            except Exception as exc:
+                log.error("[ALTRON] Incident intake failed: %s", exc)
+
             # Queue local Ollama investigation without blocking packet capture/UI.
             try:
                 self.sentinel_agents.submit(p, a)
@@ -1778,6 +1845,7 @@ class IPDSWindow(QMainWindow):
     def _on_sentinel_result(self, result: dict):
         """Persist and display a completed Ollama investigation on the GUI thread."""
         try:
+            self.altron_brain.record_model_assessment(result)
             os.makedirs("logs", exist_ok=True)
             with open("logs/sentinel_investigations.jsonl", "a", encoding="utf-8") as fh:
                 fh.write(json.dumps(result, ensure_ascii=True) + "\n")
@@ -1893,6 +1961,7 @@ class IPDSWindow(QMainWindow):
         # Send the persisted Sentinel policy to the dashboard.
         policy_json = json.dumps(self.sentinel_settings.get(), ensure_ascii=True)
         self._js("if(window.sentinelApplySettings)window.sentinelApplySettings(" + policy_json + ");")
+        self._push_altron_status()
 
         # JS bridge polling timer
         self._bridge_timer = QTimer()
@@ -1937,6 +2006,98 @@ class IPDSWindow(QMainWindow):
             "window._ipds_pending_unblock||''", self._handle_unblock_cmd)
         self.web.page().runJavaScript(
             "window._sentinel_pending_settings||''", self._handle_sentinel_settings)
+        self.web.page().runJavaScript(
+            "window._altron_pending_command||''", self._handle_altron_command)
+        with self._altron_incident_lock:
+            pending = self._altron_pending_incidents[:]
+            self._altron_pending_incidents.clear()
+        for incident in pending:
+            payload = json.dumps(incident, ensure_ascii=True)
+            self._js("if(window.ingestAltronIncident)window.ingestAltronIncident(" + payload + ");")
+        if pending:
+            self._push_altron_status()
+
+    def _push_altron_status(self):
+        try:
+            status = self.altron_brain.status()
+            honey = self.altron_honeypot.status()
+            status.update({"honeypot_active": honey["active"], "honeypot_ports": honey["ports"],
+                           "evidence_root": str(self.altron_evidence.root),
+                           "redteam_scope_count": len(self.altron_redteam_scope.targets),
+                           "threat_intel": "local IOC store"})
+            payload = json.dumps(status, ensure_ascii=True)
+            self._js("if(window.ingestAltronStatus)window.ingestAltronStatus(" + payload + ");")
+        except Exception as exc:
+            log.error("[ALTRON] Status update failed: %s", exc)
+
+    def _handle_altron_command(self, value):
+        if not value:
+            return
+        self._js("window._altron_pending_command=null;")
+        try:
+            command = json.loads(value)
+            action = command.get("action")
+            if action == "set_enabled" and isinstance(command.get("enabled"), bool):
+                enabled = command["enabled"]
+                # ALTRON mode is independent of Sentinel AI preferences.
+                # Disabling ALTRON must not disable normal Sentinel/IPDS analysis.
+                self.altron_policy.update({"enabled": enabled})
+                if not enabled:
+                    self.altron_honeypot.stop()
+                log.warning("[ALTRON] Defence layer %s", "enabled" if enabled else "disabled")
+            elif action == "set_automation":
+                self.altron_policy.update({"automation_level": command.get("level")})
+            elif action == "honeypot_start":
+                policy = self.altron_policy.get()
+                if not policy["enabled"]:
+                    raise ValueError("Enable ALTRON before starting honey ports.")
+                result = self.altron_honeypot.start(policy["honeypot_ports"])
+                log.warning("[ALTRON] Honeypot start result: %s", result)
+            elif action == "honeypot_stop":
+                self.altron_honeypot.stop()
+            elif action == "investigate_latest":
+                if not self._altron_latest_incident:
+                    raise ValueError("No incident has been received yet.")
+                result = self.altron_brain.investigate(self._altron_latest_incident)
+                payload = json.dumps(result, ensure_ascii=True)
+                self._js("if(window.ingestAltronInvestigation)window.ingestAltronInvestigation(" + payload + ");")
+            elif action == "task":
+                if not self.altron_policy.get()["enabled"]:
+                    raise ValueError("Enable ALTRON before submitting brain tasks.")
+                request = str(command.get("request", ""))[:1000]
+                latest = self._altron_latest_incident
+                with self._altron_task_lock:
+                    if self._altron_task_running:
+                        raise ValueError("ALTRON is already processing a task.")
+                    self._altron_task_running = True
+                def run_altron_task():
+                    try:
+                        result = self.altron_assistant.handle(request, latest)
+                    except Exception as exc:
+                        result = {"assistant": "ALTRON", "status": "error", "error": str(exc)[:400]}
+                    finally:
+                        with self._altron_task_lock:
+                            self._altron_task_running = False
+                    self._altron_task_signals.result.emit(result)
+                Thread(target=run_altron_task, name="ALTRON-Task", daemon=True).start()
+            else:
+                raise ValueError("Unsupported ALTRON command.")
+            self._push_altron_status()
+        except (ValueError, TypeError, OSError, KeyError) as exc:
+            log.warning("[ALTRON] Command rejected: %s", exc)
+            message = json.dumps(str(exc), ensure_ascii=True)
+            self._js("if(window.toast)window.toast(" + message + ",'warn');")
+            self._push_altron_status()
+
+    def _on_altron_task_result(self, result):
+        try:
+            payload = json.dumps(result, ensure_ascii=True)
+            self._js("if(window.ingestAltronTaskResult)window.ingestAltronTaskResult(" + payload + ");")
+            os.makedirs("logs", exist_ok=True)
+            with open("logs/altron_tasks.jsonl", "a", encoding="utf-8") as fh:
+                fh.write(json.dumps(result, ensure_ascii=True) + "\n")
+        except (OSError, TypeError, ValueError) as exc:
+            log.error("[ALTRON] Task result handling failed: %s", exc)
 
     def _handle_sentinel_settings(self, val):
         if not val:
@@ -2263,8 +2424,8 @@ class IPDSWindow(QMainWindow):
             self._js(debug_js)
 
             # Main data push — payload_json is guaranteed ASCII-safe above.
-            # Also call _geoInitMap() so the canvas initialises if the geo tab
-            # is already visible (e.g. user opened it before capture started).
+            # Also call _geoInitMap() so the Overview GeoIP globe stays initialised
+            # while live telemetry is pushed from the backend.
             self._js(
                 f"if(window.ingestGeoData) window.ingestGeoData({payload_json});"
                 f"if(window._geoInitMap) window._geoInitMap();"
@@ -2279,6 +2440,7 @@ class IPDSWindow(QMainWindow):
                       exc_info=True)
 
     def closeEvent(self, event):
+        self.altron_honeypot.stop()
         self.sentinel_agents.stop()
         self._stop()
         self.tray.hide()

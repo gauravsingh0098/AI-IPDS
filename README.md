@@ -783,6 +783,39 @@ sudo pip3 install scapy
 
 ---
 
+## ALTRON — Defensive Intelligence Layer
+
+ALTRON is developed as the integrated defensive orchestration brain for
+AI-IPDS. Its command centre includes an ON/OFF master switch, a red visual
+theme, incident stream, automation policy selector, local AI task console,
+honeypot controls, capability boundaries and SOC documentation.
+
+Current modules on the ALTRON development branch include:
+- Structured incident triage, evidence-gap reporting and response planning
+- Local Ollama task routing through a fixed intent/tool allowlist
+- Local IOC reputation store (unknown indicators remain unknown)
+- SHA-256 evidence manifests restricted to the evidence workspace
+- Loopback-only TCP honey ports that record connection metadata and never
+  execute received input
+- Authorized red-team scope registration and passive HTTPS security-header
+  review for explicitly registered targets
+- Approval-first proposals for database, credential, process, backup and
+  isolation protection domains
+- Append-only ALTRON audit and task JSONL records
+
+### Safety model
+
+The model is an analyst, not an unrestricted executor. It cannot run arbitrary
+shell commands, self-modify, expand its own permissions or execute attacks.
+Only reversible actions on a deterministic allowlist may be eligible for
+configured automation. Destructive and high-impact actions require explicit
+administrator approval. Actual OS, database, credential and backup controls
+must be implemented through reviewed adapters and verified before they are
+described as operational.
+
+See [ALTRON Architecture](docs/ALTRON_ARCHITECTURE.md) and
+[SOC Operations Playbook](docs/SOC_OPERATIONS_PLAYBOOK.md).
+
 ## 📄 License
 
 This project is created for **educational and research purposes**. Use only on networks and systems you are authorized to monitor.

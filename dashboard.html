@@ -685,6 +685,46 @@ block below.                     ║
   #geoDetailPanel.open { right:0; }
 }
 
+
+/* ALTRON global mode switch */
+body.altron-mode #sysmonBar{display:none!important}
+
+#altron-master-toggle{position:fixed!important;top:14px!important;right:18px!important;z-index:10050!important;min-width:142px;padding:10px 16px!important;border-radius:999px!important;background:rgba(22,7,11,.96)!important;backdrop-filter:blur(14px);box-shadow:0 5px 24px rgba(0,0,0,.35);border:1px solid rgba(255,55,82,.65)!important;color:#ff9aaa!important;font-weight:800!important;letter-spacing:.8px}
+#altron-master-toggle.is-on{background:linear-gradient(135deg,#8e1028,#e51d42)!important;border-color:#ff718b!important;color:#fff!important;box-shadow:0 0 24px rgba(255,25,60,.42)}
+body.altron-mode{background:#080406!important;color:#fff0f2!important}
+body.altron-mode nav{padding-right:178px}
+body.altron-mode .nav-links,body.altron-mode .nav-right>*:not(#altron-master-toggle){display:none!important}
+body.altron-mode #tab-altron{display:block!important;min-height:calc(100vh - 70px);padding-top:2.5rem}
+body.altron-mode #tab-docs,body.altron-mode #tab-overview,body.altron-mode #tab-alerts,body.altron-mode #tab-blocked,body.altron-mode #tab-flow,body.altron-mode #tab-threat,body.altron-mode #tab-corr{display:none!important}
+.altron-command-shell{max-width:1600px;margin:0 auto;padding:1.5rem 2rem 3rem}
+.altron-command-top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.65fr);gap:1rem;margin-bottom:1rem}
+.altron-core-card{position:relative;min-height:250px;overflow:hidden;display:flex;align-items:center;gap:2rem;padding:1.5rem;border:1px solid rgba(255,45,75,.32);border-radius:18px;background:radial-gradient(circle at 25% 50%,rgba(190,15,48,.22),transparent 38%),linear-gradient(125deg,#1a070d,#090508 70%)}
+.altron-core-art{width:190px;height:190px;flex:0 0 190px;position:relative;display:grid;place-items:center}
+.altron-core-art:before,.altron-core-art:after{content:"";position:absolute;inset:7px;border:1px solid rgba(255,50,80,.55);border-radius:50%;box-shadow:0 0 24px rgba(255,30,65,.12),inset 0 0 22px rgba(255,30,65,.08);animation:altronOrbit 18s linear infinite}
+.altron-core-art:after{inset:22px;border-style:dashed;animation-direction:reverse;animation-duration:26s}
+.altron-core-face{width:108px;height:128px;position:relative;clip-path:polygon(22% 0,78% 0,100% 25%,88% 88%,50% 100%,12% 88%,0 25%);background:linear-gradient(145deg,#b7aeb1,#30262b 38%,#090608 72%,#7b172c);filter:drop-shadow(0 0 18px rgba(255,30,65,.42))}
+.altron-core-face:before{content:"";position:absolute;left:17px;right:17px;top:38px;height:9px;background:linear-gradient(90deg,transparent,#ff183f 18%,#ff8b9c 50%,#ff183f 82%,transparent);box-shadow:0 0 15px #ff183f}
+.altron-core-face:after{content:"";position:absolute;left:42px;top:72px;width:24px;height:3px;background:#ff526e;box-shadow:0 0 10px #ff183f}
+@keyframes altronOrbit{to{transform:rotate(360deg)}}
+.altron-core-copy h2{font:800 clamp(1.6rem,3vw,2.5rem) 'Space Mono',monospace;color:#fff;margin:.35rem 0}
+.altron-core-copy p{color:#c18a94;line-height:1.6;max-width:560px}
+.altron-live-pill{display:inline-flex;align-items:center;gap:8px;color:#ff9aaa;font:700 .68rem 'Space Mono',monospace;letter-spacing:1px}
+.altron-live-pill:before{content:"";width:7px;height:7px;border-radius:50%;background:#ff2948;box-shadow:0 0 12px #ff2948}
+.altron-status-card{border:1px solid rgba(255,45,75,.25);border-radius:18px;padding:1.4rem;background:linear-gradient(145deg,#19080d,#0b0608)}
+.altron-status-card h3{color:#ff718b;font:700 .75rem 'Space Mono',monospace;letter-spacing:1px;margin-bottom:1rem}
+.altron-status-line{display:flex;justify-content:space-between;gap:1rem;padding:.65rem 0;border-bottom:1px solid rgba(255,70,95,.12);font-size:.82rem}
+.altron-status-line span:first-child{color:#bd929a}.altron-status-line strong{color:#fff}
+.altron-module-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem;margin:1rem 0}
+.altron-module-tile{padding:1rem;border:1px solid rgba(255,50,80,.2);border-radius:12px;background:linear-gradient(145deg,rgba(31,9,15,.95),rgba(12,6,9,.95));min-height:108px}
+.altron-module-tile b{display:block;color:#ff8799;font:700 .72rem 'Space Mono',monospace;margin-bottom:.5rem}
+.altron-module-tile span{color:#bd929a;font-size:.76rem;line-height:1.5}
+.altron-section-label{margin:1.5rem 0 .8rem;color:#ff8799;font:700 .7rem 'Space Mono',monospace;letter-spacing:1.5px}
+.altron-command-bottom{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr);gap:1rem}
+.altron-panel{min-width:0}.altron-panel-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+#altron-task-result{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:900px){.altron-command-top,.altron-command-bottom{grid-template-columns:1fr}.altron-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.altron-core-art{width:140px;height:140px;flex-basis:140px}}
+@media(max-width:560px){#altron-master-toggle{top:8px!important;right:8px!important;min-width:112px;padding:8px 11px!important;font-size:.7rem}body.altron-mode nav{padding-right:125px}.altron-command-shell{padding:1rem}.altron-core-card{display:block}.altron-core-art{margin:0 auto 1rem}.altron-module-grid{grid-template-columns:1fr 1fr}}
+
 </style>
 <style id="sentinel-liquid-glass-controls">
 /* Sentinel Liquid Glass interaction layer */
@@ -723,10 +763,10 @@ button:disabled { opacity:.42; cursor:not-allowed; transform:none; }
 .nav-btn, .ctrl-btn, .btn-primary, .btn-secondary { min-height:36px; padding:8px 14px; }
 .geo-visual-layout { display:grid; grid-template-columns:minmax(0,1fr) 250px; gap:14px; align-items:stretch; }
 #geoMapWrap { min-width:0; height:480px; border-radius:16px; background:radial-gradient(ellipse at 50% 42%,#0b2435 0%,#030b15 62%,#01050c 100%); box-shadow:inset 0 0 70px rgba(0,170,220,.12),0 0 0 1px rgba(110,220,255,.13); }
-#geoGlobe { position:absolute; inset:0; display:none; overflow:hidden; cursor:grab; }
+#geoGlobe { position:absolute; inset:0; display:block; opacity:0; overflow:hidden; cursor:grab; transition:opacity .25s ease; }
 #geoGlobe:active { cursor:grabbing; }
 #geoGlobe canvas { display:block; width:100%; height:100%; outline:none; }
-#geoMapWrap.globe-ready #geoGlobe { display:block; }
+#geoMapWrap.globe-ready #geoGlobe { opacity:1; }
 #geoMapWrap.globe-ready::after { opacity:.25; pointer-events:none; }
 .geo-globe-side { display:flex; flex-direction:column; gap:10px; min-width:0; }
 .geo-glass-panel { padding:14px; border-radius:15px; border:1px solid rgba(165,220,245,.15); background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.018)); backdrop-filter:blur(18px); box-shadow:inset 0 1px 0 rgba(255,255,255,.08); }
@@ -754,6 +794,53 @@ button:disabled { opacity:.42; cursor:not-allowed; transform:none; }
 @media(prefers-reduced-motion:reduce) {
   button, .nav-btn, .ctrl-btn, .nav-links a { transition:none !important; }
 }
+
+/* ALTRON mode — red command-centre palette */
+html.altron-active { --bg:#090204!important;--surface:#16070a!important;--surface2:#26090f!important;--border:#5b1723!important;--accent:#ff2948!important;--accent2:#ff5a67!important;--accent3:#ff718b!important;--accent4:#ff9b65!important;--text:#fff0f2!important;--muted:#c18a94!important;--danger:#ff2948!important;--warning:#ff9b65!important;--safe:#ff718b!important;--info:#ff9b9b!important; }
+body.altron-active { background:radial-gradient(ellipse at 75% 0%,rgba(255,25,60,.16),transparent 38%),#090204!important; }
+body.altron-active nav { border-bottom-color:rgba(255,41,72,.5)!important;box-shadow:0 8px 28px rgba(255,20,55,.1); }
+body.altron-active .nav-logo,body.altron-active .nav-status,body.altron-active .nav-links a.active { color:#ff2948!important; }
+.altron-master-toggle { border-color:rgba(255,41,72,.65)!important;color:#ff718b!important;font-weight:800;letter-spacing:.7px; }
+.altron-master-toggle.is-on { background:rgba(255,25,60,.2)!important;box-shadow:0 0 18px rgba(255,25,60,.25);color:#fff!important; }
+.altron-page { max-width:1500px;margin:0 auto;padding:2rem; }
+.altron-header { display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:1rem 0 2rem;padding:1.5rem;border:1px solid rgba(255,41,72,.25);border-radius:16px;background:linear-gradient(130deg,rgba(70,8,20,.5),rgba(18,5,9,.85)); }
+.altron-kicker,.altron-panel-head span { color:#ff718b;font:700 .68rem 'Space Mono',monospace;letter-spacing:2px; }
+.altron-header h1 { font-size:clamp(2rem,4vw,3.4rem);margin:.5rem 0;color:#fff;letter-spacing:-1px; }
+.altron-header h1 span { color:#ff2948; }
+.altron-header p,.altron-panel p,.altron-panel li { color:var(--muted);line-height:1.65; }
+.altron-state { display:grid;gap:.5rem;text-align:right;color:#ff718b;font:700 .72rem 'Space Mono',monospace; }
+.altron-state small { color:var(--muted); }
+.altron-metrics { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin-bottom:1rem; }
+.altron-metrics article,.altron-panel { background:linear-gradient(145deg,#18090d,#0d0508);border:1px solid rgba(255,41,72,.2);border-radius:14px;padding:1.2rem; }
+.altron-metrics small { display:block;color:#c18a94;font: .65rem 'Space Mono',monospace;letter-spacing:1px; }
+.altron-metrics strong { display:block;margin-top:.55rem;color:#ff718b;font:700 1.4rem 'Space Mono',monospace; }
+.altron-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem; }
+.altron-wide { grid-column:1/-1; }
+.altron-panel h2 { color:#ff718b;font:700 .78rem 'Space Mono',monospace;letter-spacing:1px;margin-bottom:.8rem; }
+.altron-panel-head { display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.9rem; }
+.altron-panel-head h2 { margin:0; }
+.altron-panel ul,.altron-panel ol { padding-left:1.2rem;margin-top:.7rem; }
+.altron-panel li { margin:.35rem 0;font-size:.9rem; }
+.altron-controls { display:flex;align-items:end;gap:1rem;flex-wrap:wrap;margin-top:1rem; }
+.altron-controls label { display:grid;gap:.4rem;color:#ff9aa9;font-size:.8rem; }
+.altron-controls select { background:#18090d;color:#fff;border:1px solid #762133;border-radius:7px;padding:.65rem; }
+.altron-action { background:rgba(255,25,60,.12);border:1px solid rgba(255,41,72,.55);border-radius:7px;padding:.7rem 1rem;color:#ff718b;font-weight:700;cursor:pointer; }
+.altron-action:hover { background:rgba(255,25,60,.22); }
+.altron-note { margin-top:1rem;padding:.8rem;border-left:3px solid #ff2948;background:rgba(255,25,60,.07);color:#d9a0a9;font-size:.82rem;line-height:1.5; }
+.altron-honey-ports { margin:1rem 0;color:#fff;font:700 1rem 'Space Mono',monospace; }
+.altron-incident-list { display:grid;gap:.65rem; }
+.altron-incident { display:flex;justify-content:space-between;gap:1rem;padding:.8rem;border:1px solid rgba(255,41,72,.18);border-radius:8px;background:rgba(255,25,60,.04); }
+.altron-incident b,.altron-incident small { display:block; }
+.altron-incident b { color:#ff9aa9; }
+.altron-incident small,.altron-incident p,.altron-incident span { color:var(--muted);font-size:.78rem; }
+.altron-incident p { margin-top:.3rem; }
+.altron-empty { color:var(--muted);padding:1rem;text-align:center; }
+.altron-task-console { display:grid;gap:.7rem;margin-top:1rem; }
+.altron-task-console label { color:#ff9aa9;font:700 .68rem 'Space Mono',monospace;letter-spacing:1px; }
+.altron-task-console textarea { width:100%;resize:vertical;min-height:74px;background:#10070a;color:#fff;border:1px solid #762133;border-radius:8px;padding:.8rem;font: .85rem 'Outfit',sans-serif; }
+.altron-task-console pre { white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;background:#080407;border:1px solid rgba(255,41,72,.2);border-radius:8px;padding:.8rem;color:#f0c4cb;font-size:.78rem;line-height:1.5; }
+@media(max-width:900px){.altron-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.altron-grid{grid-template-columns:1fr}.altron-wide{grid-column:auto}.altron-header{align-items:flex-start;flex-direction:column}.altron-state{text-align:left}}
+
 </style>
 </head>
 <body>
@@ -802,9 +889,9 @@ button:disabled { opacity:.42; cursor:not-allowed; transform:none; }
     <a onclick="showTab('flow')">Traffic Flow</a>
     <a onclick="showTab('threat')">Threat Scores</a>
     <a onclick="showTab('corr')">Correlations</a>
-    <a onclick="showTab('geo')"> Geo Intel</a>
   </div>
   <div class="nav-right">
+    <button class="nav-btn altron-master-toggle" id="altron-master-toggle" aria-pressed="false">ALTRON · OFF</button>
     <div class="nav-status">
       <span id="status-dot" style="width:6px;height:6px;background:var(--accent);border-radius:50%;display:inline-block;animation:pulse 1.5s infinite;"></span>
       <span id="nav-status-txt">MONITORING ACTIVE</span>
@@ -921,6 +1008,134 @@ button:disabled { opacity:.42; cursor:not-allowed; transform:none; }
     </div>
   </div>
 </div>
+
+
+  <!-- LIVE GEOIP: integrated into Overview; no separate Geo page -->
+  <div class="section-title">Live GeoIP &amp; IP Attribution</div>
+  <div class="main">
+    <div class="card span-3">
+      <div class="card-header"><div class="card-title">Live IP Locations</div><span class="badge live">LIVE GEOIP</span></div>
+      <div class="geo-compact-stats" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <span class="stat-chip">Tracked IPs <b class="val blue" id="geo-total-ips">0</b></span>
+        <span class="stat-chip">Countries <b class="val blue" id="geo-countries">0</b></span>
+        <span class="stat-chip">TOR / VPN <b class="val yellow" id="geo-tor-count">0</b></span>
+        <span class="stat-chip">Cloud <b class="val blue" id="geo-cloud-count">0</b></span>
+        <span class="stat-chip">Malicious / blocked <b class="val red" id="geo-mali-count">0</b></span>
+        <span class="stat-chip">High-risk countries <b class="val yellow" id="geo-hicountry-count">0</b></span>
+        <span class="stat-chip">Mapped locations <b class="val green" id="geo-globe-points">0</b></span>
+        <span class="stat-chip">Elevated risk <b class="val red" id="geo-globe-risk">0</b></span>
+      </div>
+      <div class="geo-map-toolbar" aria-label="Globe controls">
+        <button class="ctrl-btn" onclick="geoMapReset()" type="button">⌖ Reset view</button>
+        <button class="ctrl-btn" onclick="geoGlobeToggleRotate()" id="geoRotateBtn" type="button">Ⅱ Pause rotation</button>
+        <button class="ctrl-btn" onclick="geoMapToggleLines()" id="geoMapLinesBtn" type="button">Hide attack paths</button>
+        <span id="geo-globe-status" role="status" style="margin-left:auto;color:var(--muted);font-size:.72rem;">Preparing 3D renderer…</span>
+      </div>
+      <div id="geoMapWrap" style="height:430px;margin-top:10px;">
+        <div id="geoGlobe" aria-label="Interactive three-dimensional Earth threat globe"></div>
+        <div class="geo-map-legend">
+          <div class="geo-map-legend-item"><div class="geo-map-dot" style="background:#ff4d6d"></div>Malicious</div>
+          <div class="geo-map-legend-item"><div class="geo-map-dot" style="background:#ffaa00"></div>Suspicious</div>
+          <div class="geo-map-legend-item"><div class="geo-map-dot" style="background:#00ff9d"></div>Clean</div>
+          <div class="geo-map-legend-item"><div class="geo-map-dot" style="background:#4d9fff"></div>Cloud</div>
+          <div class="geo-map-legend-item"><div class="geo-map-dot" style="background:#a855f7"></div>TOR/VPN</div>
+        </div>
+        <div id="geoMapEmpty" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);gap:.5rem;">
+          <div style="font-size:2rem;opacity:.3">🌍</div><div style="font-size:.85rem">No geo data yet — start packet capture</div>
+        </div>
+      </div>
+    </div>
+    <div class="card span-3">
+      <div class="card-header">
+        <div class="card-title">📋 IP Intelligence Table — Click a row to inspect</div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="badge live" id="geo-table-badge">0 IPs</span>
+          <button class="ctrl-btn" onclick="exportGeoCSV()" style="font-size:.72rem">⬇ Export CSV</button>
+        </div>
+      </div>
+
+      <!-- Filter bar -->
+      <div class="geo-filter-bar">
+        <input class="geo-search" id="geoSearch" type="text" placeholder="🔍 Search IP / country / ISP / ASN…"
+          oninput="filterGeoTable(this.value)" style="width:260px">
+
+        <!-- Country filter -->
+        <span class="geo-filter-label">Country:</span>
+        <div class="custom-select" id="geo-filter-country" data-value="all" role="combobox" aria-label="Filter by country" aria-expanded="false" style="width:130px">
+          <div class="custom-select__trigger" tabindex="0">
+            <span class="custom-select__label">All</span>
+            <span class="custom-select__arrow"></span>
+          </div>
+          <div class="custom-select__panel" role="listbox">
+            <div class="custom-select__option selected" data-value="all" role="option" aria-selected="true">All</div>
+          </div>
+        </div>
+
+        <!-- Threat level filter -->
+        <span class="geo-filter-label">Threat:</span>
+        <div class="custom-select" id="geo-filter-threat" data-value="all" role="combobox" aria-label="Filter by threat" aria-expanded="false" style="width:140px">
+          <div class="custom-select__trigger" tabindex="0">
+            <span class="custom-select__label">All</span>
+            <span class="custom-select__arrow"></span>
+          </div>
+          <div class="custom-select__panel" role="listbox">
+            <div class="custom-select__option selected" data-value="all" role="option">All</div>
+            <div class="custom-select__option" data-value="MALICIOUS" role="option">Malicious</div>
+            <div class="custom-select__option" data-value="SUSPICIOUS" role="option">Suspicious</div>
+            <div class="custom-select__option" data-value="BLOCKED" role="option">Blocked</div>
+            <div class="custom-select__option" data-value="CLEAN" role="option">Clean</div>
+          </div>
+        </div>
+
+        <!-- IP type filter -->
+        <span class="geo-filter-label">Type:</span>
+        <div class="custom-select" id="geo-filter-iptype" data-value="all" role="combobox" aria-label="Filter by IP type" aria-expanded="false" style="width:120px">
+          <div class="custom-select__trigger" tabindex="0">
+            <span class="custom-select__label">All</span>
+            <span class="custom-select__arrow"></span>
+          </div>
+          <div class="custom-select__panel" role="listbox">
+            <div class="custom-select__option selected" data-value="all" role="option">All</div>
+            <div class="custom-select__option" data-value="public" role="option">Public</div>
+            <div class="custom-select__option" data-value="private" role="option">Private</div>
+            <div class="custom-select__option" data-value="tor" role="option">TOR</div>
+            <div class="custom-select__option" data-value="cloud" role="option">Cloud</div>
+          </div>
+        </div>
+
+        <button class="ctrl-btn" onclick="resetGeoFilters()" style="font-size:.72rem;margin-left:auto">↺ Reset</button>
+      </div>
+
+      <!-- Table -->
+      <div style="overflow-x:auto;max-height:480px;overflow-y:auto;">
+        <table class="geo-table" id="geoTable">
+          <thead>
+            <tr>
+              <th data-col="ip"           onclick="geoSortBy('ip')">IP Address</th>
+              <th data-col="country"      onclick="geoSortBy('country')">🏴 Country</th>
+              <th data-col="city"         onclick="geoSortBy('city')">City/Region</th>
+              <th data-col="isp"          onclick="geoSortBy('isp')">ISP / Org</th>
+              <th data-col="asn"          onclick="geoSortBy('asn')">ASN</th>
+              <th data-col="threat_score" onclick="geoSortBy('threat_score')">Threat Score</th>
+              <th data-col="threat_status" onclick="geoSortBy('threat_status')">Status</th>
+              <th data-col="packet_count" onclick="geoSortBy('packet_count')">Packets</th>
+              <th data-col="attack_count" onclick="geoSortBy('attack_count')">Attacks</th>
+              <th>Tags</th>
+              <th data-col="last_seen"    onclick="geoSortBy('last_seen')">Last Seen</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="geoTableBody">
+            <tr><td colspan="12" class="empty-state">
+              <div class="icon">🌍</div>
+              No IP data — start packet capture to populate geo intelligence.
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
 
 <!-- ══════════════ ALERTS TAB ══════════════ -->
 <div id="tab-alerts" style="display:none">
@@ -1672,7 +1887,7 @@ window.ingestAlert = function(alert) {
     autoBlockIP(a.src_ip, a.type, a.severity);
   }
 
-  // ── Geo bridge: feed every alert IP into the Geo tab immediately ──────────
+  // ── Geo bridge: feed every alert IP into the Overview GeoIP widgets immediately ──────────
   // window._geoStubFromAlert is defined in the geo-intel-script block below.
   // Use a guard so this is a no-op if geo script hasn't loaded yet.
   if (typeof window._geoStubFromAlert === 'function') {
@@ -1688,10 +1903,10 @@ window.ingestAlert = function(alert) {
   // Debounce heavy re-renders: schedule once, cancel previous pending call
   _scheduleHeavyRender();
 
-  // Geo tab live update — only refresh the table if the geo tab is visible
+  // Overview GeoIP live update — refresh the table while Overview is visible
   // (cheap check: avoid touching the DOM when user is on another tab)
   (function() {
-    var geoPanel = document.getElementById('tab-geo');
+    var geoPanel = document.getElementById('tab-overview');
     if (geoPanel && geoPanel.style.display !== 'none') {
       if (typeof window.renderGeoTable === 'function') {
         clearTimeout(window._geoTableDebounce);
@@ -2261,7 +2476,7 @@ function pauseTerminal() {
 // ════════════ NAV / TABS ════════════
 function showTab(tab) {
   // Include all tabs — native + Python-injected (threat, corr)
-  ['overview','alerts','blocked','flow','threat','corr','geo'].forEach(t => {
+  ['overview','alerts','blocked','flow','threat','corr','altron','docs'].forEach(t => {
     const el = document.getElementById('tab-'+t);
     if (el) el.style.display = t===tab ? 'block' : 'none';
   });
@@ -2274,13 +2489,12 @@ function showTab(tab) {
   if (tab==='threat')  window.renderThreatScores && window.renderThreatScores();
   if (tab==='corr')    window.renderCorrelations && window.renderCorrelations();
   if (tab==='flow' && window._initFlowCanvas) window._initFlowCanvas();
-  if (tab==='geo') {
-    console.log('[GeoIntel] Geo tab activated');
-    // Map must be (re-)initialised after tab becomes visible, because the canvas
-    // has clientWidth = 0 while the tab is hidden (display:none).
+  if (tab==='overview') {
+    console.log('[GeoIntel] Overview GeoIP widgets activated');
+    // Re-initialise after Overview becomes visible so the renderer can measure its container.
     setTimeout(function() {
       try {
-        // Always re-size/init the map so it fills the now-visible wrap
+        // Always re-size/init the map so it fills the visible Overview map
         if (window._geoInitMap) window._geoInitMap();
         // Render table
         if (window.renderGeoTable) window.renderGeoTable();
@@ -2291,7 +2505,7 @@ function showTab(tab) {
         }
         // Empty GeoIP state is intentional until the Python backend supplies real observations.
       } catch(e) {
-        console.error('[GeoIntel] Tab activation error:', e.message, e.stack);
+        console.error('[GeoIntel] Overview activation error:', e.message, e.stack);
       }
     }, 30);
   }
@@ -2691,314 +2905,7 @@ window.onload = () => {
 <!-- Row hover tooltip -->
 <div class="geo-row-tooltip" id="geoRowTooltip"></div>
 
-<!-- ══════ MAIN GEO TAB ══════ -->
-<div id="tab-geo" style="display:none">
-  <div class="section-title">🌍 Geo Intelligence &amp; IP Attribution</div>
 
-  <div style="max-width:1400px;margin:0 auto;padding:0 2rem 3rem;">
-
-    <!-- ── Hero stat strip ──────────────────────────────────────────────── -->
-    <div class="geo-hero">
-      <div class="geo-stat-card" style="--geo-accent:var(--accent)">
-        <div class="geo-stat-label">Total IPs Tracked</div>
-        <div class="geo-stat-val" id="geo-total-ips">0</div>
-        <div class="geo-stat-sub" id="geo-total-sub">0 internal · 0 external</div>
-      </div>
-      <div class="geo-stat-card" style="--geo-accent:var(--accent3)">
-        <div class="geo-stat-label">Countries Seen</div>
-        <div class="geo-stat-val" id="geo-countries" style="color:var(--accent3)">0</div>
-        <div class="geo-stat-sub" id="geo-countries-sub">—</div>
-      </div>
-      <div class="geo-stat-card" style="--geo-accent:#a855f7">
-        <div class="geo-stat-label">TOR / VPN</div>
-        <div class="geo-stat-val" id="geo-tor-count" style="color:#a855f7">0</div>
-        <div class="geo-stat-sub">Anonymous proxies</div>
-      </div>
-      <div class="geo-stat-card" style="--geo-accent:var(--accent3)">
-        <div class="geo-stat-label">Cloud IPs</div>
-        <div class="geo-stat-val" id="geo-cloud-count" style="color:var(--accent3)">0</div>
-        <div class="geo-stat-sub" id="geo-cloud-sub">—</div>
-      </div>
-      <div class="geo-stat-card" style="--geo-accent:var(--danger)">
-        <div class="geo-stat-label">Malicious / Blocked</div>
-        <div class="geo-stat-val" id="geo-mali-count" style="color:var(--danger)">0</div>
-        <div class="geo-stat-sub" id="geo-mali-sub">—</div>
-      </div>
-      <div class="geo-stat-card" style="--geo-accent:var(--warning)">
-        <div class="geo-stat-label">High Risk Countries</div>
-        <div class="geo-stat-val" id="geo-hicountry-count" style="color:var(--warning)">0</div>
-        <div class="geo-stat-sub">Risk score ≥ 75</div>
-      </div>
-    </div>
-
-    <!-- ── Geo Threat Map ──────────────────────────────────────────────── -->
-    <div class="card" style="margin-bottom:1.5rem;padding:1.25rem;">
-      <div class="card-header" style="margin-bottom:1rem;">
-        <div class="card-title">
-          🗺 Geo Threat Map — Attack Origin Visualization
-        </div>
-      </div>
-      <div class="geo-map-toolbar" aria-label="Globe controls">
-        <button class="ctrl-btn" onclick="geoMapReset()" type="button">⌖ Reset view</button>
-        <button class="ctrl-btn" onclick="geoGlobeToggleRotate()" id="geoRotateBtn" type="button">Ⅱ Pause rotation</button>
-        <button class="ctrl-btn" onclick="geoMapToggleLines()" id="geoMapLinesBtn" type="button">Hide attack paths</button>
-        <span class="badge live">LIVE GEOIP</span>
-      </div>
-      <div class="geo-visual-layout" style="margin-top:12px;">
-      <div id="geoMapWrap">
-        <div id="geoGlobe" aria-label="Interactive three-dimensional Earth threat globe"></div>
-        <div class="geo-map-legend">
-          <div class="geo-map-legend-item"><div class="geo-map-dot" style="background:#ff4d6d"></div>Malicious</div>
-          <div class="geo-map-legend-item"><div class="geo-map-dot" style="background:#ffaa00"></div>Suspicious</div>
-          <div class="geo-map-legend-item"><div class="geo-map-dot" style="background:#00ff9d"></div>Clean</div>
-          <div class="geo-map-legend-item"><div class="geo-map-dot" style="background:#4d9fff"></div>Cloud</div>
-          <div class="geo-map-legend-item"><div class="geo-map-dot" style="background:#a855f7"></div>TOR/VPN</div>
-        </div>
-        <div style="position:absolute;top:10px;left:14px;font-family:'Space Mono',monospace;font-size:.58rem;color:rgba(0,255,157,.35);letter-spacing:2px;pointer-events:none;">
-          GEO THREAT MAP · REAL-TIME
-        </div>
-        <div id="geoMapEmpty" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);gap:.5rem;">
-          <div style="font-size:2rem;opacity:.3">🌍</div>
-          <div style="font-size:.85rem">No geo data yet — start packet capture</div>
-        </div>
-      </div>
-      <aside class="geo-globe-side" aria-label="Live geographic threat summary">
-        <div class="geo-glass-panel">
-          <div class="geo-side-kicker">Geospatial telemetry</div>
-          <div class="geo-side-value" id="geo-globe-points">0</div>
-          <div class="geo-side-caption">Mapped public IP locations from the live GeoIP feed.</div>
-        </div>
-        <div class="geo-glass-panel">
-          <div class="geo-side-kicker">Elevated threat locations</div>
-          <div class="geo-side-value" id="geo-globe-risk" style="color:#ff7087">0</div>
-          <div class="geo-side-caption">Locations with a threat score of 40 or higher.</div>
-        </div>
-        <div class="geo-glass-panel" style="flex:1;">
-          <div class="geo-side-kicker">Globe interaction</div>
-          <div class="geo-side-row"><span>Drag</span><strong>Rotate</strong></div>
-          <div class="geo-side-row"><span>Scroll</span><strong>Zoom</strong></div>
-          <div class="geo-side-row"><span>Click marker</span><strong>IP details</strong></div>
-          <div class="geo-side-caption" id="geo-globe-status" role="status">Preparing 3D renderer…</div>
-        </div>
-      </aside>
-      </div>
-    </div>
-
-    <!-- ── Analytics Grid ──────────────────────────────────────────────── -->
-    <div class="geo-analytics-grid">
-
-      <!-- Top Attacking Countries -->
-      <div class="geo-anl-card">
-        <div class="geo-anl-title">
-          <span>🏴 Top Attacking Countries</span>
-          <span class="badge danger" id="geo-country-badge">0</span>
-        </div>
-        <div id="geoCountryBars">
-          <div class="empty-state" style="padding:20px"><div class="icon">🌐</div>No data</div>
-        </div>
-      </div>
-
-      <!-- Most Active ISPs -->
-      <div class="geo-anl-card">
-        <div class="geo-anl-title">
-          <span>🏢 Most Active ISPs</span>
-          <span class="badge info" id="geo-isp-badge">0</span>
-        </div>
-        <div id="geoISPList" style="max-height:200px;overflow-y:auto;">
-          <div class="empty-state" style="padding:20px"><div class="icon">🏢</div>No data</div>
-        </div>
-      </div>
-
-      <!-- Internal vs External -->
-      <div class="geo-anl-card">
-        <div class="geo-anl-title"><span>🔀 Internal vs External</span></div>
-        <div class="geo-donut-wrap">
-          <svg width="100" height="100" viewBox="0 0 100 100">
-            <circle cx="50" cy="50" r="38" fill="none" stroke="rgba(33,38,45,.6)" stroke-width="14"/>
-            <circle id="geoDonutExt" cx="50" cy="50" r="38" fill="none" stroke="var(--danger)" stroke-width="14"
-              stroke-dasharray="238.76" stroke-dashoffset="238.76" transform="rotate(-90 50 50)" style="transition:stroke-dashoffset .7s"/>
-            <circle id="geoDonutInt" cx="50" cy="50" r="38" fill="none" stroke="var(--accent)" stroke-width="14"
-              stroke-dasharray="238.76" stroke-dashoffset="238.76" transform="rotate(-90 50 50)" style="transition:stroke-dashoffset .7s"/>
-          </svg>
-          <div style="flex:1">
-            <div style="display:flex;flex-direction:column;gap:.6rem">
-              <div style="display:flex;justify-content:space-between;font-size:.78rem">
-                <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:var(--danger);display:inline-block"></span>External</span>
-                <span id="geoExtPct" style="font-family:'Space Mono',monospace;font-weight:700;color:var(--danger)">0%</span>
-              </div>
-              <div style="display:flex;justify-content:space-between;font-size:.78rem">
-                <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:var(--accent);display:inline-block"></span>Internal</span>
-                <span id="geoIntPct" style="font-family:'Space Mono',monospace;font-weight:700;color:var(--accent)">0%</span>
-              </div>
-              <div style="display:flex;justify-content:space-between;font-size:.78rem">
-                <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:#a855f7;display:inline-block"></span>Cloud/TOR</span>
-                <span id="geoAnonPct" style="font-family:'Space Mono',monospace;font-weight:700;color:#a855f7">0%</span>
-              </div>
-              <div style="border-top:1px solid var(--border);padding-top:.5rem;font-size:.72rem;color:var(--muted)">
-                <span id="geoExtCount">0</span> ext · <span id="geoIntCount">0</span> int · <span id="geoAnonCount">0</span> cloud
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Country Risk Heatmap -->
-      <div class="geo-anl-card">
-        <div class="geo-anl-title">
-          <span>🔥 Country Risk Heatmap</span>
-          <button class="ctrl-btn" style="font-size:.65rem;padding:2px 8px" onclick="renderGeoHeatmap(true)">Refresh</button>
-        </div>
-        <div class="geo-heatmap" id="geoHeatmap">
-          <div class="empty-state" style="grid-column:1/-1;padding:20px"><div class="icon">🔥</div>No data</div>
-        </div>
-      </div>
-
-      <!-- ASN Analytics -->
-      <div class="geo-anl-card">
-        <div class="geo-anl-title">
-          <span>🔢 ASN Analytics</span>
-          <span class="badge info" id="geo-asn-badge">0</span>
-        </div>
-        <div id="geoASNList" style="max-height:200px;overflow-y:auto;">
-          <div class="empty-state" style="padding:20px"><div class="icon">🔢</div>No data</div>
-        </div>
-      </div>
-
-      <!-- Threat Distribution -->
-      <div class="geo-anl-card">
-        <div class="geo-anl-title"><span>📊 Threat Distribution</span></div>
-        <div id="geoThreatDist"></div>
-        <!-- Attack Timeline -->
-        <div style="margin-top:1rem;">
-          <div style="font-size:.62rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-weight:700;margin-bottom:.5rem">Attack Timeline (24h)</div>
-          <div class="geo-timeline" id="geoTimeline">
-            <!-- 24 bars rendered by JS -->
-          </div>
-          <div style="display:flex;justify-content:space-between;margin-top:3px;font-family:'Space Mono',monospace;font-size:.55rem;color:rgba(125,133,144,.5)">
-            <span>24h</span><span>12h</span><span>now</span>
-          </div>
-        </div>
-      </div>
-
-    </div>
-
-    <!-- ── Cloud / TOR row ─────────────────────────────────────────────── -->
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem;">
-
-      <!-- Cloud Provider -->
-      <div class="geo-anl-card">
-        <div class="geo-anl-title"><span>☁ Cloud Provider Traffic</span></div>
-        <div id="geoCloudList">
-          <div class="empty-state"><div class="icon">☁</div>No cloud traffic detected</div>
-        </div>
-      </div>
-
-      <!-- TOR / VPN Intelligence -->
-      <div class="geo-anl-card">
-        <div class="geo-anl-title">
-          <span>🧅 TOR / VPN Intelligence</span>
-          <span class="badge warning" id="geo-anom-badge">0</span>
-        </div>
-        <div id="geoTorList" style="max-height:180px;overflow-y:auto;">
-          <div class="empty-state"><div class="icon">🧅</div>No TOR/VPN traffic detected</div>
-        </div>
-      </div>
-
-    </div>
-
-    <!-- ── Full IP Attribution Table ─────────────────────────────────── -->
-    <div class="card" style="margin-bottom:2rem;">
-      <div class="card-header">
-        <div class="card-title">📋 IP Intelligence Table — Click a row to inspect</div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span class="badge live" id="geo-table-badge">0 IPs</span>
-          <button class="ctrl-btn" onclick="exportGeoCSV()" style="font-size:.72rem">⬇ Export CSV</button>
-        </div>
-      </div>
-
-      <!-- Filter bar -->
-      <div class="geo-filter-bar">
-        <input class="geo-search" id="geoSearch" type="text" placeholder="🔍 Search IP / country / ISP / ASN…"
-          oninput="filterGeoTable(this.value)" style="width:260px">
-
-        <!-- Country filter -->
-        <span class="geo-filter-label">Country:</span>
-        <div class="custom-select" id="geo-filter-country" data-value="all" role="combobox" aria-label="Filter by country" aria-expanded="false" style="width:130px">
-          <div class="custom-select__trigger" tabindex="0">
-            <span class="custom-select__label">All</span>
-            <span class="custom-select__arrow"></span>
-          </div>
-          <div class="custom-select__panel" role="listbox">
-            <div class="custom-select__option selected" data-value="all" role="option" aria-selected="true">All</div>
-          </div>
-        </div>
-
-        <!-- Threat level filter -->
-        <span class="geo-filter-label">Threat:</span>
-        <div class="custom-select" id="geo-filter-threat" data-value="all" role="combobox" aria-label="Filter by threat" aria-expanded="false" style="width:140px">
-          <div class="custom-select__trigger" tabindex="0">
-            <span class="custom-select__label">All</span>
-            <span class="custom-select__arrow"></span>
-          </div>
-          <div class="custom-select__panel" role="listbox">
-            <div class="custom-select__option selected" data-value="all" role="option">All</div>
-            <div class="custom-select__option" data-value="MALICIOUS" role="option">Malicious</div>
-            <div class="custom-select__option" data-value="SUSPICIOUS" role="option">Suspicious</div>
-            <div class="custom-select__option" data-value="BLOCKED" role="option">Blocked</div>
-            <div class="custom-select__option" data-value="CLEAN" role="option">Clean</div>
-          </div>
-        </div>
-
-        <!-- IP type filter -->
-        <span class="geo-filter-label">Type:</span>
-        <div class="custom-select" id="geo-filter-iptype" data-value="all" role="combobox" aria-label="Filter by IP type" aria-expanded="false" style="width:120px">
-          <div class="custom-select__trigger" tabindex="0">
-            <span class="custom-select__label">All</span>
-            <span class="custom-select__arrow"></span>
-          </div>
-          <div class="custom-select__panel" role="listbox">
-            <div class="custom-select__option selected" data-value="all" role="option">All</div>
-            <div class="custom-select__option" data-value="public" role="option">Public</div>
-            <div class="custom-select__option" data-value="private" role="option">Private</div>
-            <div class="custom-select__option" data-value="tor" role="option">TOR</div>
-            <div class="custom-select__option" data-value="cloud" role="option">Cloud</div>
-          </div>
-        </div>
-
-        <button class="ctrl-btn" onclick="resetGeoFilters()" style="font-size:.72rem;margin-left:auto">↺ Reset</button>
-      </div>
-
-      <!-- Table -->
-      <div style="overflow-x:auto;max-height:480px;overflow-y:auto;">
-        <table class="geo-table" id="geoTable">
-          <thead>
-            <tr>
-              <th data-col="ip"           onclick="geoSortBy('ip')">IP Address</th>
-              <th data-col="country"      onclick="geoSortBy('country')">🏴 Country</th>
-              <th data-col="city"         onclick="geoSortBy('city')">City/Region</th>
-              <th data-col="isp"          onclick="geoSortBy('isp')">ISP / Org</th>
-              <th data-col="asn"          onclick="geoSortBy('asn')">ASN</th>
-              <th data-col="threat_score" onclick="geoSortBy('threat_score')">Threat Score</th>
-              <th data-col="threat_status" onclick="geoSortBy('threat_status')">Status</th>
-              <th data-col="packet_count" onclick="geoSortBy('packet_count')">Packets</th>
-              <th data-col="attack_count" onclick="geoSortBy('attack_count')">Attacks</th>
-              <th>Tags</th>
-              <th data-col="last_seen"    onclick="geoSortBy('last_seen')">Last Seen</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="geoTableBody">
-            <tr><td colspan="12" class="empty-state">
-              <div class="icon">🌍</div>
-              No IP data — start packet capture to populate geo intelligence.
-            </td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-  </div><!-- /max-width wrapper -->
-</div><!-- /tab-geo -->
 
 
 <!-- ═══════════════════════════════════════════════════════════════════════════
@@ -3084,11 +2991,10 @@ window.ingestGeoData = function(data) {
     renderGeoTor();
     renderGeoTable();
     // Initialise the map canvas if not done yet (handles the case where
-    // Python pushes data before the user has opened the geo tab).
+    // Python pushes data before the Overview GeoIP widgets initialise).
     // Refresh only the 3D globe using genuine backend GeoIP observations.
     _geoGlobeRefresh();
-    // If the pending-init flag was set (data arrived before tab was opened),
-    // try to init now in case the tab has since been shown.
+    // If data arrived before the Overview map initialised, refresh it now.
     _updateCountryFilter();
 
     // Hide map empty-state overlay whenever we have real rows
@@ -3104,7 +3010,7 @@ window.ingestGeoData = function(data) {
 
 // ── Alert → Geo bridge ────────────────────────────────────────────────────────
 // Called by window.ingestAlert (main dashboard script) every time a packet/alert
-// arrives.  Creates a minimal geo stub row so IPs appear in the Geo tab
+// arrives.  Creates a minimal geo stub row so IPs appear in the Overview IP table
 // immediately — before Python's 3-second _flush_geo cycle runs.
 // When the real ingestGeoData payload arrives, the full row merges in and
 // overwrites the stub (the UPSERT logic in ingestGeoData replaces by IP key).
@@ -3589,7 +3495,7 @@ window.filterGeoTable = function(q) {
 function filterByCountry(cc) {
   _geoFilterCountry = cc;
   if (window.customSelectSetValue) customSelectSetValue('geo-filter-country', cc);
-  showTab('geo');
+  showTab('overview');
   renderGeoTable();
 }
 
@@ -3996,7 +3902,7 @@ function geoGlobeToggleRotate() {
   if (btn) btn.textContent = _geoGlobeRotate ? 'Ⅱ Pause rotation' : '▶ Resume rotation';
 }
 
-// Called when the Geo tab becomes visible.
+// Called when the Overview GeoIP map is initialised or refreshed.
 window._geoInitMap = function() {
   _geoGlobeInit();
   _geoGlobeRefresh();
@@ -4042,9 +3948,8 @@ function _esc(s) {
 }
 
 // ── Startup ───────────────────────────────────────────────────────────────────
-// Initialize the 3D globe only after the Geo tab becomes visible.
-// The Geo tab starts hidden, so globe initialization waits until it is visible.
-// Globe initialization is triggered by showTab('geo') via window._geoInitMap().
+// The 3D globe is embedded in the always-visible Overview dashboard.
+// Initialize it after the GeoIP script and Overview DOM are ready.
 //
 // We DO fire a one-shot demo-data injection after a short delay so the tab
 // shows useful content the very first time the user opens it, even before the
@@ -4057,6 +3962,8 @@ function _esc(s) {
       if (!window._geoAllRows || window._geoAllRows.length === 0) {
         console.log('[GeoIntel] Waiting for live Python GeoIP telemetry.');
       }
+      if (window._geoInitMap) window._geoInitMap();
+      if (window.renderGeoTable) window.renderGeoTable();
     } catch(e) {
       console.error('[GeoIntel] Startup error:', e.message, e.stack);
     }
@@ -4072,6 +3979,68 @@ function _esc(s) {
 // Advance timeline hourly
 setInterval(geoAdvanceTimeline, 3600000);
 </script>
+
+<!-- ALTRON COMMAND CENTRE -->
+<section id="tab-altron" class="altron-page" style="display:none">
+ <div class="altron-command-shell">
+  <header class="altron-header"><div><div class="altron-kicker">AUTONOMOUS DEFENCE INTELLIGENCE</div><h1>ALTRON <span>COMMAND</span></h1><p>Detect · Reason · Investigate · Decide · Contain · Recover</p></div><div class="altron-state"><b id="altron-master-state">DEFENCE LAYER STANDBY</b><small>Brain: <span id="altron-brain-state">unknown</span></small></div></header>
+  <div class="altron-command-top">
+   <article class="altron-core-card"><div class="altron-core-art" aria-hidden="true"><div class="altron-core-face"></div></div><div class="altron-core-copy"><div class="altron-live-pill">ALTRON AI · DEFENSIVE CORE</div><h2>INTELLIGENCE ONLINE</h2><p>Unified defensive command centre. ALTRON correlates real IPDS telemetry, investigates incidents, explains evidence gaps and coordinates policy-governed response.</p><div class="altron-kicker">OPERATIONAL MODE · POLICY CONTROLLED</div></div></article>
+   <article class="altron-status-card"><h3>LIVE SYSTEM STATUS</h3>
+    <div class="altron-status-line"><span>Protection mode</span><strong id="altron-protection-state">Awaiting backend</strong></div>
+    <div class="altron-status-line"><span>Brain status</span><strong id="altron-brain-state-copy">Unknown</strong></div>
+    <div class="altron-status-line"><span>Automation policy</span><strong id="altron-automation-level">assisted</strong></div>
+    <div class="altron-status-line"><span>Open incidents</span><strong id="altron-open-incidents">0</strong></div>
+    <div class="altron-status-line"><span>Incidents observed</span><strong id="altron-total-incidents">0</strong></div>
+    <div class="altron-status-line"><span>Honeypot listeners</span><strong id="altron-honeypot-state">STOPPED</strong></div>
+   </article>
+  </div>
+  <div class="altron-section-label">DEFENSIVE INTELLIGENCE MODULES</div>
+  <div class="altron-module-grid">
+   <div class="altron-module-tile"><b>01 · THREAT INTELLIGENCE</b><span>IOC context, suspicious-source tracking and correlation.</span></div>
+   <div class="altron-module-tile"><b>02 · INCIDENT INVESTIGATION</b><span>Evidence-led triage, hypotheses and confidence gaps.</span></div>
+   <div class="altron-module-tile"><b>03 · AUTONOMOUS DEFENCE</b><span>Policy-gated reversible response planning.</span></div>
+   <div class="altron-module-tile"><b>04 · GRADUATED QUARANTINE</b><span>Partial isolation to emergency lockdown planning; approval gates apply.</span></div>
+   <div class="altron-module-tile"><b>05 · DATABASE GUARDIAN</b><span>Database protection planning and integrity safeguards.</span></div>
+   <div class="altron-module-tile"><b>06 · CREDENTIAL PROTECTION</b><span>Credential-risk response planning and approval workflow.</span></div>
+   <div class="altron-module-tile"><b>07 · PROCESS & LATERAL DEFENCE</b><span>Process containment and lateral-movement restriction planning.</span></div>
+   <div class="altron-module-tile"><b>08 · BACKUP & RECOVERY</b><span>Backup protection, evidence preservation and recovery guidance.</span></div>
+  </div>
+  <div class="altron-metrics"><article><small>OPEN INCIDENTS</small><strong id="altron-open-incidents-metric">0</strong></article><article><small>INCIDENTS SEEN</small><strong id="altron-total-incidents-metric">0</strong></article><article><small>AUTOMATION LEVEL</small><strong id="altron-automation-level-metric">ASSISTED</strong></article><article><small>HONEY PORTS</small><strong id="altron-honeypot-state-metric">STOPPED</strong></article></div>
+  <div class="altron-command-bottom">
+   <article class="altron-panel"><div class="altron-panel-head"><h2>ALTRON BRAIN · DECISION CORE</h2><span>POLICY GOVERNED</span></div><p>The brain builds incident context, separates observed facts from hypotheses, identifies evidence gaps and proposes proportionate responses. The local model is an analyst—not an unrestricted command executor.</p>
+    <div class="altron-controls"><label>Automation level <select id="altron-automation-select"><option value="manual">Manual</option><option value="assisted" selected>Assisted</option><option value="autonomous">Autonomous · reversible allowlist only</option></select></label><button class="altron-action" id="altron-investigate-btn">INVESTIGATE LATEST INCIDENT</button></div>
+    <div class="altron-note" id="altron-investigation-result">No investigation requested yet.</div>
+    <div class="altron-task-console"><label for="altron-task-input">ASK ALTRON TO PERFORM A DEFENSIVE TASK</label><textarea id="altron-task-input" rows="3" placeholder="Investigate the latest incident; create an evidence manifest; look up an IOC; plan database protection."></textarea><button class="altron-action" id="altron-task-submit">SEND TASK TO ALTRON BRAIN</button><pre id="altron-task-result" aria-live="polite">ALTRON task output will appear here. Tasks are limited to validated defensive tools.</pre></div>
+   </article>
+   <div class="altron-side-stack">
+    <article class="altron-panel"><div class="altron-panel-head"><h2>HONEYPOT / HONEY PORTS</h2><span>LOOPBACK LAB</span></div><p>Controlled TCP listeners record connection metadata and a hash of a bounded sample. No command execution, shell or external binding.</p><div class="altron-honey-ports" id="altron-honeypot-ports">None</div><button class="altron-action" id="altron-honeypot-toggle" data-active="false">START HONEY PORTS</button></article>
+    <article class="altron-panel"><div class="altron-panel-head"><h2>CAPABILITIES</h2><span>BACKEND REPORTED</span></div><ul id="altron-capabilities"><li>Waiting for backend status</li></ul></article>
+    <article class="altron-panel"><div class="altron-panel-head"><h2>LIMITATIONS & SAFEGUARDS</h2><span>TRANSPARENT STATUS</span></div><ul id="altron-limitations"><li>Waiting for backend status</li></ul></article>
+   </div>
+  </div>
+  <div class="altron-section-label">LIVE INCIDENT TELEMETRY · REAL IPDS EVENTS ONLY</div>
+  <article class="altron-panel altron-wide"><div class="altron-panel-head"><h2>INCIDENT STREAM</h2><span>BACKEND EVENTS</span></div><div id="altron-incident-list" class="altron-incident-list"><div class="altron-empty">No ALTRON incidents received yet. Start capture to feed real telemetry.</div></div></article>
+  <article class="altron-panel" style="margin-top:1rem"><div class="altron-panel-head"><h2>SOC OPERATIONS DOCUMENTATION</h2><span>RUNBOOK</span></div><p>Evidence preservation, incident triage, scope validation, least-disruptive containment, administrator approval for high-impact actions, audit logging and verified recovery.</p></article>
+ </div>
+</section>
+
+<!-- SOC DOCUMENTATION -->
+<section id="tab-docs" class="altron-page" style="display:none">
+  <header class="altron-header"><div><div class="altron-kicker">SECURITY OPERATIONS KNOWLEDGE BASE</div><h1>SOC <span>DOCUMENTATION</span></h1><p>Standard operating procedures for investigation, containment, evidence and recovery.</p></div></header>
+  <div class="altron-grid">
+    <article class="altron-panel"><h2>01 · ALERT TRIAGE</h2><ol><li>Confirm source, timestamp, asset, protocol and rule.</li><li>Preserve the original alert and EVE JSONL event.</li><li>Separate facts from assumptions; list evidence gaps.</li><li>Correlate events, identities, processes and destinations.</li><li>Set severity from impact, confidence and scope.</li></ol></article>
+    <article class="altron-panel"><h2>02 · INCIDENT INVESTIGATION</h2><ol><li>Build a timeline from network, endpoint and authentication logs.</li><li>Record evidence provenance and SHA-256 hashes.</li><li>Document hypotheses, confidence and alternative explanations.</li><li>Escalate suspected compromise to the incident commander.</li></ol></article>
+    <article class="altron-panel"><h2>03 · CONTAINMENT</h2><p>Use the least disruptive effective action. Prefer monitoring, rate limits and expiring blocks. Full isolation and emergency lockdown require administrator approval, recovery access and an audit record.</p></article>
+    <article class="altron-panel"><h2>04 · DIGITAL FORENSICS</h2><p>Preserve originals, record collector and acquisition time, generate SHA-256 manifests, maintain chain of custody and analyse verified copies. A hash supports integrity checks; it does not prove authenticity.</p></article>
+    <article class="altron-panel"><h2>05 · HONEYPOT OPERATIONS</h2><p>Use isolated lab assets and approved ports. The initial ALTRON listeners bind to loopback only. Review metadata; never retaliate against connecting systems.</p></article>
+    <article class="altron-panel"><h2>06 · AUTHORIZED RED TEAM</h2><p>Obtain written authorization and register allowed/excluded assets, testing window and rate limits. Start with passive inventory and configuration review. Stop on instability or scope ambiguity.</p></article>
+    <article class="altron-panel"><h2>07 · RECOVERY</h2><p>Validate eradication, restore known-good backups, rotate credentials with approval, verify service health and monitor recurrence. Close only after recovery checks and evidence preservation.</p></article>
+    <article class="altron-panel"><h2>08 · ALTRON BOUNDARIES</h2><p>AI may summarize evidence and recommend actions. It has no unrestricted shell access. Destructive actions require approval. Every response needs an owner, reason, timestamp, verification and rollback plan.</p></article>
+  </div>
+</section>
+
+<script src="altron_dashboard.js"></script>
 <script src="sentinel_controls.js"></script>
 <script src="sentinel_soc.js"></script>
 </body>
