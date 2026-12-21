@@ -3,6 +3,9 @@ from pathlib import Path
 from altron.brain import AltronBrain, AltronPolicy
 from altron.forensics import EvidenceVault
 from altron.honeypot import HoneyPortManager
+from altron.redteam import RedTeamScope, PassiveWebAssessment
+from altron.threat_intel import ThreatIntelStore
+from altron.protection import ProtectionPlanner
 
 class AltronTests(unittest.TestCase):
     def test_policy_allowlist(self):
@@ -32,5 +35,22 @@ class AltronTests(unittest.TestCase):
 
     def test_honeypot_loopback_only(self):
         with self.assertRaises(ValueError): HoneyPortManager("0.0.0.0")
+
+    def test_redteam_requires_explicit_https_scope(self):
+        scope = RedTeamScope(["example.org"])
+        audit = PassiveWebAssessment(scope)
+        with self.assertRaises(PermissionError):
+            audit.inspect_https("https://not-in-scope.example/")
+
+    def test_threat_intel_unknown_is_not_assumed_malicious(self):
+        with tempfile.TemporaryDirectory() as d:
+            store = ThreatIntelStore(str(Path(d) / "intel.sqlite3"))
+            self.assertEqual(store.lookup("192.0.2.10")["reputation"], "unknown")
+            self.assertEqual(store.add_ip("192.0.2.10", "unit-test", 90)["reputation"], "listed")
+
+    def test_protection_actions_are_approval_gated(self):
+        proposal = ProtectionPlanner().propose("database", "Suspicious database activity")
+        self.assertEqual(proposal.action, "DATABASE_READ_ONLY")
+        self.assertTrue(proposal.approval_required")
 
 if __name__ == "__main__": unittest.main()
