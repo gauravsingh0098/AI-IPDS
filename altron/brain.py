@@ -129,6 +129,22 @@ class AltronBrain:
         self._audit(event)
         return {"recorded": True, **event}
 
+    def record_model_assessment(self, assessment):
+        """Record bounded LLM analysis as advisory evidence, never as authority."""
+        if not isinstance(assessment, dict):
+            raise ValueError("Model assessment must be an object.")
+        safe = {
+            "source_ip": str(assessment.get("source_ip", ""))[:64],
+            "status": str(assessment.get("status", "unknown"))[:24],
+            "model": str(assessment.get("model", ""))[:128],
+            "confidence": max(0, min(100, int(assessment.get("confidence", 0) or 0))),
+            "summary": str(assessment.get("summary") or assessment.get("error") or "")[:500],
+            "response_action": str((assessment.get("response") or {}).get("action", "HUMAN_REVIEW"))[:32],
+        }
+        safe["authority"] = "advisory_only"
+        self._audit({"event": "model_assessment_recorded", "assessment": safe})
+        return safe
+
     def status(self):
         p = self.policy.get()
         with self._lock: items = list(self._incidents.values())
