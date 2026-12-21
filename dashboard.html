@@ -685,6 +685,44 @@ block below.                     ║
   #geoDetailPanel.open { right:0; }
 }
 
+
+/* ALTRON global mode switch */
+#altron-master-toggle{position:fixed!important;top:14px!important;right:18px!important;z-index:10050!important;min-width:142px;padding:10px 16px!important;border-radius:999px!important;background:rgba(22,7,11,.96)!important;backdrop-filter:blur(14px);box-shadow:0 5px 24px rgba(0,0,0,.35);border:1px solid rgba(255,55,82,.65)!important;color:#ff9aaa!important;font-weight:800!important;letter-spacing:.8px}
+#altron-master-toggle.is-on{background:linear-gradient(135deg,#8e1028,#e51d42)!important;border-color:#ff718b!important;color:#fff!important;box-shadow:0 0 24px rgba(255,25,60,.42)}
+body.altron-mode{background:#080406!important;color:#fff0f2!important}
+body.altron-mode nav{padding-right:178px}
+body.altron-mode .nav-links,body.altron-mode .nav-right>*:not(#altron-master-toggle){display:none!important}
+body.altron-mode #tab-altron{display:block!important;min-height:calc(100vh - 70px);padding-top:2.5rem}
+body.altron-mode #tab-docs,body.altron-mode #tab-overview,body.altron-mode #tab-alerts,body.altron-mode #tab-blocked,body.altron-mode #tab-flow,body.altron-mode #tab-threat,body.altron-mode #tab-corr{display:none!important}
+.altron-command-shell{max-width:1600px;margin:0 auto;padding:1.5rem 2rem 3rem}
+.altron-command-top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.65fr);gap:1rem;margin-bottom:1rem}
+.altron-core-card{position:relative;min-height:250px;overflow:hidden;display:flex;align-items:center;gap:2rem;padding:1.5rem;border:1px solid rgba(255,45,75,.32);border-radius:18px;background:radial-gradient(circle at 25% 50%,rgba(190,15,48,.22),transparent 38%),linear-gradient(125deg,#1a070d,#090508 70%)}
+.altron-core-art{width:190px;height:190px;flex:0 0 190px;position:relative;display:grid;place-items:center}
+.altron-core-art:before,.altron-core-art:after{content:"";position:absolute;inset:7px;border:1px solid rgba(255,50,80,.55);border-radius:50%;box-shadow:0 0 24px rgba(255,30,65,.12),inset 0 0 22px rgba(255,30,65,.08);animation:altronOrbit 18s linear infinite}
+.altron-core-art:after{inset:22px;border-style:dashed;animation-direction:reverse;animation-duration:26s}
+.altron-core-face{width:108px;height:128px;position:relative;clip-path:polygon(22% 0,78% 0,100% 25%,88% 88%,50% 100%,12% 88%,0 25%);background:linear-gradient(145deg,#b7aeb1,#30262b 38%,#090608 72%,#7b172c);filter:drop-shadow(0 0 18px rgba(255,30,65,.42))}
+.altron-core-face:before{content:"";position:absolute;left:17px;right:17px;top:38px;height:9px;background:linear-gradient(90deg,transparent,#ff183f 18%,#ff8b9c 50%,#ff183f 82%,transparent);box-shadow:0 0 15px #ff183f}
+.altron-core-face:after{content:"";position:absolute;left:42px;top:72px;width:24px;height:3px;background:#ff526e;box-shadow:0 0 10px #ff183f}
+@keyframes altronOrbit{to{transform:rotate(360deg)}}
+.altron-core-copy h2{font:800 clamp(1.6rem,3vw,2.5rem) 'Space Mono',monospace;color:#fff;margin:.35rem 0}
+.altron-core-copy p{color:#c18a94;line-height:1.6;max-width:560px}
+.altron-live-pill{display:inline-flex;align-items:center;gap:8px;color:#ff9aaa;font:700 .68rem 'Space Mono',monospace;letter-spacing:1px}
+.altron-live-pill:before{content:"";width:7px;height:7px;border-radius:50%;background:#ff2948;box-shadow:0 0 12px #ff2948}
+.altron-status-card{border:1px solid rgba(255,45,75,.25);border-radius:18px;padding:1.4rem;background:linear-gradient(145deg,#19080d,#0b0608)}
+.altron-status-card h3{color:#ff718b;font:700 .75rem 'Space Mono',monospace;letter-spacing:1px;margin-bottom:1rem}
+.altron-status-line{display:flex;justify-content:space-between;gap:1rem;padding:.65rem 0;border-bottom:1px solid rgba(255,70,95,.12);font-size:.82rem}
+.altron-status-line span:first-child{color:#bd929a}.altron-status-line strong{color:#fff}
+.altron-module-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem;margin:1rem 0}
+.altron-module-tile{padding:1rem;border:1px solid rgba(255,50,80,.2);border-radius:12px;background:linear-gradient(145deg,rgba(31,9,15,.95),rgba(12,6,9,.95));min-height:108px}
+.altron-module-tile b{display:block;color:#ff8799;font:700 .72rem 'Space Mono',monospace;margin-bottom:.5rem}
+.altron-module-tile span{color:#bd929a;font-size:.76rem;line-height:1.5}
+.altron-section-label{margin:1.5rem 0 .8rem;color:#ff8799;font:700 .7rem 'Space Mono',monospace;letter-spacing:1.5px}
+.altron-command-bottom{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr);gap:1rem}
+.altron-panel{min-width:0}.altron-panel-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+#altron-task-result{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:900px){.altron-command-top,.altron-command-bottom{grid-template-columns:1fr}.altron-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.altron-core-art{width:140px;height:140px;flex-basis:140px}}
+@media(max-width:560px){#altron-master-toggle{top:8px!important;right:8px!important;min-width:112px;padding:8px 11px!important;font-size:.7rem}body.altron-mode nav{padding-right:125px}.altron-command-shell{padding:1rem}.altron-core-card{display:block}.altron-core-art{margin:0 auto 1rem}.altron-module-grid{grid-template-columns:1fr 1fr}}
+
 </style>
 <style id="sentinel-liquid-glass-controls">
 /* Sentinel Liquid Glass interaction layer */
@@ -849,8 +887,6 @@ body.altron-active .nav-logo,body.altron-active .nav-status,body.altron-active .
     <a onclick="showTab('flow')">Traffic Flow</a>
     <a onclick="showTab('threat')">Threat Scores</a>
     <a onclick="showTab('corr')">Correlations</a>
-    <a onclick="showTab('altron')">ALTRON</a>
-    <a onclick="showTab('docs')">SOC Docs</a>
   </div>
   <div class="nav-right">
     <button class="nav-btn altron-master-toggle" id="altron-master-toggle" aria-pressed="false">ALTRON · OFF</button>
@@ -3944,55 +3980,47 @@ setInterval(geoAdvanceTimeline, 3600000);
 
 <!-- ALTRON COMMAND CENTRE -->
 <section id="tab-altron" class="altron-page" style="display:none">
-  <header class="altron-header">
-    <div><div class="altron-kicker">AUTONOMOUS DEFENCE INTELLIGENCE</div><h1>ALTRON <span>COMMAND</span></h1>
-    <p>Observe · Reason · Investigate · Contain · Verify · Recover</p></div>
-    <div class="altron-state"><b id="altron-master-state">DEFENCE LAYER STANDBY</b><small>Brain: <span id="altron-brain-state">unknown</span></small></div>
-  </header>
-  <div class="altron-metrics">
-    <article><small>OPEN INCIDENTS</small><strong id="altron-open-incidents">0</strong></article>
-    <article><small>INCIDENTS SEEN</small><strong id="altron-total-incidents">0</strong></article>
-    <article><small>AUTOMATION POLICY</small><strong id="altron-automation-level">assisted</strong></article>
-    <article><small>HONEY PORTS</small><strong id="altron-honeypot-state">STOPPED</strong></article>
+ <div class="altron-command-shell">
+  <header class="altron-header"><div><div class="altron-kicker">AUTONOMOUS DEFENCE INTELLIGENCE</div><h1>ALTRON <span>COMMAND</span></h1><p>Detect · Reason · Investigate · Decide · Contain · Recover</p></div><div class="altron-state"><b id="altron-master-state">DEFENCE LAYER STANDBY</b><small>Brain: <span id="altron-brain-state">unknown</span></small></div></header>
+  <div class="altron-command-top">
+   <article class="altron-core-card"><div class="altron-core-art" aria-hidden="true"><div class="altron-core-face"></div></div><div class="altron-core-copy"><div class="altron-live-pill">ALTRON AI · DEFENSIVE CORE</div><h2>INTELLIGENCE ONLINE</h2><p>Unified defensive command centre. ALTRON correlates real IPDS telemetry, investigates incidents, explains evidence gaps and coordinates policy-governed response.</p><div class="altron-kicker">OPERATIONAL MODE · POLICY CONTROLLED</div></div></article>
+   <article class="altron-status-card"><h3>LIVE SYSTEM STATUS</h3>
+    <div class="altron-status-line"><span>Protection mode</span><strong id="altron-protection-state">Awaiting backend</strong></div>
+    <div class="altron-status-line"><span>Brain status</span><strong id="altron-brain-state-copy">Unknown</strong></div>
+    <div class="altron-status-line"><span>Automation policy</span><strong id="altron-automation-level">assisted</strong></div>
+    <div class="altron-status-line"><span>Open incidents</span><strong id="altron-open-incidents">0</strong></div>
+    <div class="altron-status-line"><span>Incidents observed</span><strong id="altron-total-incidents">0</strong></div>
+    <div class="altron-status-line"><span>Honeypot listeners</span><strong id="altron-honeypot-state">STOPPED</strong></div>
+   </article>
   </div>
-  <div class="altron-grid">
-    <article class="altron-panel altron-wide">
-      <div class="altron-panel-head"><h2>ALTRON BRAIN · DECISION CORE</h2><span>POLICY-GOVERNED</span></div>
-      <p>The brain builds incident context, separates observed facts from hypotheses, identifies evidence gaps and proposes proportionate responses. The local model is an analyst—not an unrestricted command executor.</p>
-      <div class="altron-controls">
-        <label>Automation level
-          <select id="altron-automation-select"><option value="manual">Manual</option><option value="assisted" selected>Assisted</option><option value="autonomous">Autonomous · reversible allowlist only</option></select>
-        </label>
-        <button class="altron-action" id="altron-investigate-btn">INVESTIGATE LATEST INCIDENT</button>
-      <div class="altron-note" id="altron-investigation-result">No investigation requested yet.</div>
-      </div>
-      <div class="altron-note">High-impact actions always require administrator approval. Protected assets are excluded from automatic containment. Every action must be audited and verified.</div>
-      <div class="altron-task-console">
-        <label for="altron-task-input">ASK ALTRON TO PERFORM A DEFENSIVE TASK</label>
-        <textarea id="altron-task-input" rows="3" placeholder="Examples: investigate the latest incident; create an evidence manifest for capture-01.pcap; show my authorized red-team scope; look up IOC 192.0.2.10; plan database protection."></textarea>
-        <button class="altron-action" id="altron-task-submit">SEND TASK TO ALTRON BRAIN</button>
-        <pre id="altron-task-result" aria-live="polite">ALTRON task output will appear here. Tasks are limited to validated defensive tools.</pre>
-      </div>
-    </article>
-    <article class="altron-panel">
-      <div class="altron-panel-head"><h2>HONEYPOT / HONEY PORTS</h2><span>LOOPBACK LAB</span></div>
-      <p>Controlled TCP listeners record connection metadata and a hash of a bounded sample. No command execution, shell or external binding.</p>
-      <div class="altron-honey-ports" id="altron-honeypot-ports">None</div>
-      <button class="altron-action" id="altron-honeypot-toggle" data-active="false" >START HONEY PORTS</button>
-    </article>
-    <article class="altron-panel">
-      <div class="altron-panel-head"><h2>CAPABILITIES</h2><span>AVAILABLE MODULES</span></div>
-      <ul id="altron-capabilities"><li>Waiting for backend status</li></ul>
-    </article>
-    <article class="altron-panel">
-      <div class="altron-panel-head"><h2>LIMITATIONS & SAFEGUARDS</h2><span>SAFETY BOUNDARIES</span></div>
-      <ul id="altron-limitations"><li>Waiting for backend status</li></ul>
-    </article>
-    <article class="altron-panel altron-wide">
-      <div class="altron-panel-head"><h2>INCIDENT STREAM</h2><span>REAL IPDS EVENTS</span></div>
-      <div id="altron-incident-list" class="altron-incident-list"><div class="altron-empty">No ALTRON incidents received yet. Start capture to feed real telemetry.</div></div>
-    </article>
+  <div class="altron-section-label">DEFENSIVE INTELLIGENCE MODULES</div>
+  <div class="altron-module-grid">
+   <div class="altron-module-tile"><b>01 · THREAT INTELLIGENCE</b><span>IOC context, suspicious-source tracking and correlation.</span></div>
+   <div class="altron-module-tile"><b>02 · INCIDENT INVESTIGATION</b><span>Evidence-led triage, hypotheses and confidence gaps.</span></div>
+   <div class="altron-module-tile"><b>03 · AUTONOMOUS DEFENCE</b><span>Policy-gated reversible response planning.</span></div>
+   <div class="altron-module-tile"><b>04 · GRADUATED QUARANTINE</b><span>Partial isolation to emergency lockdown planning; approval gates apply.</span></div>
+   <div class="altron-module-tile"><b>05 · DATABASE GUARDIAN</b><span>Database protection planning and integrity safeguards.</span></div>
+   <div class="altron-module-tile"><b>06 · CREDENTIAL PROTECTION</b><span>Credential-risk response planning and approval workflow.</span></div>
+   <div class="altron-module-tile"><b>07 · PROCESS & LATERAL DEFENCE</b><span>Process containment and lateral-movement restriction planning.</span></div>
+   <div class="altron-module-tile"><b>08 · BACKUP & RECOVERY</b><span>Backup protection, evidence preservation and recovery guidance.</span></div>
   </div>
+  <div class="altron-metrics"><article><small>OPEN INCIDENTS</small><strong id="altron-open-incidents-metric">0</strong></article><article><small>INCIDENTS SEEN</small><strong id="altron-total-incidents-metric">0</strong></article><article><small>AUTOMATION LEVEL</small><strong id="altron-automation-level-metric">ASSISTED</strong></article><article><small>HONEY PORTS</small><strong id="altron-honeypot-state-metric">STOPPED</strong></article></div>
+  <div class="altron-command-bottom">
+   <article class="altron-panel"><div class="altron-panel-head"><h2>ALTRON BRAIN · DECISION CORE</h2><span>POLICY GOVERNED</span></div><p>The brain builds incident context, separates observed facts from hypotheses, identifies evidence gaps and proposes proportionate responses. The local model is an analyst—not an unrestricted command executor.</p>
+    <div class="altron-controls"><label>Automation level <select id="altron-automation-select"><option value="manual">Manual</option><option value="assisted" selected>Assisted</option><option value="autonomous">Autonomous · reversible allowlist only</option></select></label><button class="altron-action" id="altron-investigate-btn">INVESTIGATE LATEST INCIDENT</button></div>
+    <div class="altron-note" id="altron-investigation-result">No investigation requested yet.</div>
+    <div class="altron-task-console"><label for="altron-task-input">ASK ALTRON TO PERFORM A DEFENSIVE TASK</label><textarea id="altron-task-input" rows="3" placeholder="Investigate the latest incident; create an evidence manifest; look up an IOC; plan database protection."></textarea><button class="altron-action" id="altron-task-submit">SEND TASK TO ALTRON BRAIN</button><pre id="altron-task-result" aria-live="polite">ALTRON task output will appear here. Tasks are limited to validated defensive tools.</pre></div>
+   </article>
+   <div class="altron-side-stack">
+    <article class="altron-panel"><div class="altron-panel-head"><h2>HONEYPOT / HONEY PORTS</h2><span>LOOPBACK LAB</span></div><p>Controlled TCP listeners record connection metadata and a hash of a bounded sample. No command execution, shell or external binding.</p><div class="altron-honey-ports" id="altron-honeypot-ports">None</div><button class="altron-action" id="altron-honeypot-toggle" data-active="false">START HONEY PORTS</button></article>
+    <article class="altron-panel"><div class="altron-panel-head"><h2>CAPABILITIES</h2><span>BACKEND REPORTED</span></div><ul id="altron-capabilities"><li>Waiting for backend status</li></ul></article>
+    <article class="altron-panel"><div class="altron-panel-head"><h2>LIMITATIONS & SAFEGUARDS</h2><span>TRANSPARENT STATUS</span></div><ul id="altron-limitations"><li>Waiting for backend status</li></ul></article>
+   </div>
+  </div>
+  <div class="altron-section-label">LIVE INCIDENT TELEMETRY · REAL IPDS EVENTS ONLY</div>
+  <article class="altron-panel altron-wide"><div class="altron-panel-head"><h2>INCIDENT STREAM</h2><span>BACKEND EVENTS</span></div><div id="altron-incident-list" class="altron-incident-list"><div class="altron-empty">No ALTRON incidents received yet. Start capture to feed real telemetry.</div></div></article>
+  <article class="altron-panel" style="margin-top:1rem"><div class="altron-panel-head"><h2>SOC OPERATIONS DOCUMENTATION</h2><span>RUNBOOK</span></div><p>Evidence preservation, incident triage, scope validation, least-disruptive containment, administrator approval for high-impact actions, audit logging and verified recovery.</p><button class="altron-action" type="button" onclick="altronOpenDocs()">OPEN SOC PLAYBOOK</button></article>
+ </div>
 </section>
 
 <!-- SOC DOCUMENTATION -->
