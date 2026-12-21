@@ -46,7 +46,7 @@ from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from logging.handlers import RotatingFileHandler
-from threading import Event, Lock, Timer
+from threading import Event, Lock, Timer, Thread
 from typing import Optional
 
 from sentinel_settings import SentinelSettings
@@ -55,6 +55,7 @@ from altron import AltronBrain, AltronPolicy, HoneyPortManager, EvidenceVault
 from altron.protection import ProtectionPlanner
 from altron.redteam import RedTeamScope, PassiveWebAssessment
 from altron.threat_intel import ThreatIntelStore
+from altron.assistant import AltronTaskAssistant
 
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -1027,6 +1028,10 @@ class SentinelSignals(QObject):
     progress = pyqtSignal(dict)
 
 
+class AltronTaskSignals(QObject):
+    result = pyqtSignal(dict)
+
+
 class IPDSWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -1051,6 +1056,11 @@ class IPDSWindow(QMainWindow):
         self.altron_threat_intel = ThreatIntelStore()
         self.altron_redteam_scope = RedTeamScope(self.altron_policy.get().get("redteam_scope", []))
         self.altron_redteam = PassiveWebAssessment(self.altron_redteam_scope)
+        self.altron_assistant = AltronTaskAssistant(
+            self.sentinel_settings.get, self.altron_brain, self.altron_evidence,
+            self.altron_threat_intel, self.altron_redteam_scope, self.altron_protection)
+        self._altron_task_signals = AltronTaskSignals(self)
+        self._altron_task_signals.result.connect(self._on_altron_task_result)
         self._altron_latest_incident = None
         self._altron_pending_incidents = []
         self._altron_incident_lock = Lock()
@@ -2021,6 +2031,16 @@ class IPDSWindow(QMainWindow):
                 result = self.altron_brain.investigate(self._altron_latest_incident)
                 payload = json.dumps(result, ensure_ascii=True)
                 self._js("if(window.ingestAltronInvestigation)window.ingestAltronInvestigation(" + payload + ");")
+            elif action == "task":
+                request = str(command.get("request", ""))[:1000]
+                latest = self._altron_latest_incident
+                def run_altron_task():
+                    try:
+                        result = self.altron_assistant.handle(request, latest)
+                    except Exception as exc:
+                        result = {"assistant": "ALTRON", "status": "error", "error": str(exc)[:400]}
+                    self._altron_task_signals.result.emit(result)
+                Thread(target=run_altron_task, name="ALTRON-Task", daemon=True).start()
             else:
                 raise ValueError("Unsupported ALTRON command.")
             self._push_altron_status()
@@ -2029,6 +2049,16 @@ class IPDSWindow(QMainWindow):
             message = json.dumps(str(exc), ensure_ascii=True)
             self._js("if(window.toast)window.toast(" + message + ",'warn');")
             self._push_altron_status()
+
+    def _on_altron_task_result(self, result):
+        try:
+            payload = json.dumps(result, ensure_ascii=True)
+            self._js("if(window.ingestAltronTaskResult)window.ingestAltronTaskResult(" + payload + ");")
+            os.makedirs("logs", exist_ok=True)
+            with open("logs/altron_tasks.jsonl", "a", encoding="utf-8") as fh:
+                fh.write(json.dumps(result, ensure_ascii=True) + "\\n")
+        except (OSError, TypeError, ValueError) as exc:
+            log.error("[ALTRON] Task result handling failed: %s", exc)
 
     def _handle_sentinel_settings(self, val):
         if not val:
