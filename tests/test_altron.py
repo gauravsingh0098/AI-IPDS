@@ -67,6 +67,6 @@ class AltronTests(unittest.TestCase):
             caps = assistant.handle("show capabilities")
             self.assertEqual(caps["intent"], "capabilities")
             lookup = assistant.handle("lookup IOC 192.0.2.10")
-            self.assertEqual(lookup["result"]["reputation"], "unknown"))
+            self.assertEqual(lookup["result"]["reputation"], "unknown")
 
 if __name__ == "__main__": unittest.main()
