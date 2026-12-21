@@ -9,6 +9,7 @@ def utc():
     return datetime.now(timezone.utc).isoformat()
 
 class AltronPolicy:
+    DEFAULT_PROTECTED = ["127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "::1/128", "fc00::/7", "fe80::/10"]
     REVERSIBLE = {"MONITOR", "RATE_LIMIT", "TEMP_BLOCK", "PARTIAL_ISOLATION"}
     APPROVAL_REQUIRED = {"FULL_ISOLATION", "EMERGENCY_LOCKDOWN", "PROCESS_TERMINATION", "CREDENTIAL_ROTATION", "DATABASE_READ_ONLY", "BACKUP_RESTORE"}
 
@@ -17,7 +18,7 @@ class AltronPolicy:
         self._lock = RLock()
         self._data = {"enabled": False, "automation_level": "assisted",
             "auto_actions": ["MONITOR", "RATE_LIMIT", "TEMP_BLOCK"],
-            "protected_ips": ["127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "::1/128", "fc00::/7", "fe80::/10"], "redteam_scope": [],
+            "protected_ips": list(DEFAULT_PROTECTED), "redteam_scope": [],
             "honeypot_enabled": False, "honeypot_bind": "127.0.0.1",
             "honeypot_ports": [2222, 8081]}
         try:
@@ -38,9 +39,11 @@ class AltronPolicy:
             if isinstance(incoming.get("auto_actions"), list):
                 self._data["auto_actions"] = sorted({str(x).upper() for x in incoming["auto_actions"] if str(x).upper() in self.REVERSIBLE})
             if isinstance(incoming.get("protected_ips"), list):
-                clean = []
+                clean = list(self.DEFAULT_PROTECTED)
                 for item in incoming["protected_ips"][:100]:
-                    try: clean.append(str(ipaddress.ip_network(str(item), strict=False)))
+                    try:
+                        network = str(ipaddress.ip_network(str(item), strict=False))
+                        if network not in clean: clean.append(network)
                     except ValueError: pass
                 self._data["protected_ips"] = clean
             if isinstance(incoming.get("redteam_scope"), list):
