@@ -1,0 +1,142 @@
+"""ALTRON defensive reasoning, response governance and audit."""
+from __future__ import annotations
+import ipaddress, json, os, uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from threading import RLock
+
+def utc():
+    return datetime.now(timezone.utc).isoformat()
+
+class AltronPolicy:
+    REVERSIBLE = {"MONITOR", "RATE_LIMIT", "TEMP_BLOCK", "PARTIAL_ISOLATION"}
+    APPROVAL_REQUIRED = {"FULL_ISOLATION", "EMERGENCY_LOCKDOWN", "PROCESS_TERMINATION", "CREDENTIAL_ROTATION", "DATABASE_READ_ONLY", "BACKUP_RESTORE"}
+
+    def __init__(self, path="config/altron_policy.json"):
+        self.path = Path(path)
+        self._lock = RLock()
+        self._data = {"enabled": False, "automation_level": "assisted",
+            "auto_actions": ["MONITOR", "RATE_LIMIT", "TEMP_BLOCK"],
+            "protected_ips": ["127.0.0.1/32", "::1/128"], "redteam_scope": [],
+            "honeypot_enabled": False, "honeypot_bind": "127.0.0.1",
+            "honeypot_ports": [2222, 8081]}
+        try:
+            saved = json.loads(self.path.read_text(encoding="utf-8"))
+            if isinstance(saved, dict): self.update(saved, persist=False)
+        except (OSError, ValueError, TypeError):
+            self.save()
+
+    def get(self):
+        with self._lock: return json.loads(json.dumps(self._data))
+
+    def update(self, incoming, persist=True):
+        if not isinstance(incoming, dict): raise ValueError("Policy update must be an object.")
+        with self._lock:
+            if isinstance(incoming.get("enabled"), bool): self._data["enabled"] = incoming["enabled"]
+            if incoming.get("automation_level") in ("manual", "assisted", "autonomous"):
+                self._data["automation_level"] = incoming["automation_level"]
+            if isinstance(incoming.get("auto_actions"), list):
+                self._data["auto_actions"] = sorted({str(x).upper() for x in incoming["auto_actions"] if str(x).upper() in self.REVERSIBLE})
+            if isinstance(incoming.get("protected_ips"), list):
+                clean = []
+                for item in incoming["protected_ips"][:100]:
+                    try: clean.append(str(ipaddress.ip_network(str(item), strict=False)))
+                    except ValueError: pass
+                self._data["protected_ips"] = clean
+            if isinstance(incoming.get("redteam_scope"), list):
+                self._data["redteam_scope"] = [str(x).strip()[:128] for x in incoming["redteam_scope"][:50] if str(x).strip()]
+            if isinstance(incoming.get("honeypot_enabled"), bool): self._data["honeypot_enabled"] = incoming["honeypot_enabled"]
+            self._data["honeypot_bind"] = "127.0.0.1"
+            if isinstance(incoming.get("honeypot_ports"), list):
+                self._data["honeypot_ports"] = sorted({p for p in incoming["honeypot_ports"] if isinstance(p, int) and not isinstance(p, bool) and 1024 <= p <= 65535})[:8]
+            if persist: self.save()
+            return self.get()
+
+    def save(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_suffix(self.path.suffix + ".tmp")
+        tmp.write_text(json.dumps(self._data, indent=2), encoding="utf-8")
+        os.replace(tmp, self.path)
+
+class AltronBrain:
+    def __init__(self, policy=None, audit_path="logs/altron_audit.jsonl"):
+        self.policy = policy or AltronPolicy()
+        self.audit_path = Path(audit_path)
+        self._lock = RLock()
+        self._incidents = {}
+
+    def _audit(self, event):
+        self.audit_path.parent.mkdir(parents=True, exist_ok=True)
+        with self._lock, self.audit_path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"timestamp": utc(), **event}, ensure_ascii=True) + "\n")
+
+    def ingest_incident(self, telemetry):
+        if not isinstance(telemetry, dict): raise ValueError("Telemetry must be an object.")
+        source = str(telemetry.get("source_ip") or telemetry.get("src") or "unknown")[:64]
+        try: ipaddress.ip_address(source)
+        except ValueError: source = "unknown"
+        severity = str(telemetry.get("severity", "INFO")).upper()
+        if severity not in {"INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"}: severity = "INFO"
+        try: score = max(0.0, min(100.0, float(telemetry.get("threat_score", 0))))
+        except (TypeError, ValueError): score = 0.0
+        iid = str(telemetry.get("id") or uuid.uuid4())[:80]
+        item = {"id": iid, "timestamp": utc(), "source_ip": source, "severity": severity,
+            "category": str(telemetry.get("category", ""))[:80],
+            "signature": str(telemetry.get("signature") or telemetry.get("msg") or "")[:300],
+            "threat_score": score, "status": "open", "decision": None}
+        with self._lock: self._incidents[iid] = item
+        self._audit({"event": "incident_ingested", "incident_id": iid, "source_ip": source, "severity": severity, "threat_score": score})
+        return dict(item)
+
+    def plan_response(self, incident):
+        score, severity = float(incident.get("threat_score", 0)), incident.get("severity", "INFO")
+        action = "TEMP_BLOCK" if severity in ("HIGH", "CRITICAL") or score >= 80 else ("RATE_LIMIT" if score >= 50 else "MONITOR")
+        policy = self.policy.get()
+        protected = False
+        try:
+            ip = ipaddress.ip_address(incident.get("source_ip", ""))
+            protected = any(ip in ipaddress.ip_network(net) for net in policy["protected_ips"])
+        except ValueError: pass
+        if protected: action = "HUMAN_REVIEW"
+        auto = policy["enabled"] and policy["automation_level"] == "autonomous" and action in policy["auto_actions"] and action in self.REVERSIBLE and not protected
+        return {"action": action, "execution": "eligible_for_policy_execution" if auto else "recommendation_only",
+            "requires_approval": not auto, "reason": "Proportionate action selected from severity and score; protected assets are excluded.",
+            "rollback": action in {"TEMP_BLOCK", "RATE_LIMIT"}}
+
+    def investigate(self, incident_id, telemetry=None):
+        with self._lock: item = self._incidents.get(incident_id)
+        if not item: raise KeyError("Unknown ALTRON incident.")
+        facts = [f"Source IP: {item['source_ip']}", f"Severity: {item['severity']}",
+                 f"Detection: {item['signature'] or 'No signature supplied'}", f"Threat score: {item['threat_score']:.1f}/100"]
+        if isinstance(telemetry, dict) and telemetry.get("protocol"): facts.append("Protocol: " + str(telemetry["protocol"])[:16])
+        gaps = ["External reputation lookup is not configured.", "No packet capture or host forensic artifact attached."]
+        plan = self.plan_response(item)
+        result = {"incident_id": incident_id, "observed_facts": facts,
+            "hypotheses": ["Suspicious activity requires corroboration."] if item["severity"] in ("HIGH", "CRITICAL") else [],
+            "evidence_gaps": gaps, "response_plan": plan, "confidence": 35,
+            "reasoning": "Deterministic evidence-led triage; optional local LLM findings remain advisory.",
+            "limitations": ["Alert metadata only unless additional evidence is attached.", "No external lookup was performed."]}
+        self._audit({"event": "investigation_completed", "incident_id": incident_id, "action": plan["action"]})
+        return result
+
+    def record_action(self, incident_id, action, status, actor="operator", details=None):
+        action = str(action).upper()
+        if action in self.APPROVAL_REQUIRED and status != "approved": status = "approval_required"
+        if action not in self.REVERSIBLE | self.APPROVAL_REQUIRED | {"HUMAN_REVIEW", "NO_ACTION"}:
+            raise ValueError("Action is not allowlisted.")
+        event = {"event": "response_action", "incident_id": str(incident_id)[:80], "action": action,
+                 "status": str(status)[:32], "actor": str(actor)[:80], "details": details if isinstance(details, dict) else {}}
+        self._audit(event)
+        return {"recorded": True, **event}
+
+    def status(self):
+        p = self.policy.get()
+        with self._lock: items = list(self._incidents.values())
+        return {"enabled": p["enabled"], "automation_level": p["automation_level"], "brain": "ready",
+            "open_incidents": sum(x["status"] == "open" for x in items), "incidents_seen": len(items),
+            "capabilities": ["incident triage and evidence-gap analysis", "policy-gated response planning",
+                "forensic SHA-256 evidence manifests", "loopback honeypot listeners",
+                "authorized-scope red-team planning", "SOC workflows and recovery guidance"],
+            "limitations": ["No unrestricted shell or remote command execution.", "No autonomous destructive actions.",
+                "No external reputation claims without a provider.", "Forensic conclusions require analyst validation.",
+                "Red-team tasks require explicit authorized scope."]}
