@@ -1062,6 +1062,8 @@ class IPDSWindow(QMainWindow):
         self._altron_task_signals = AltronTaskSignals(self)
         self._altron_task_signals.result.connect(self._on_altron_task_result)
         self._altron_latest_incident = None
+        self._altron_task_lock = Lock()
+        self._altron_task_running = False
         self._altron_pending_incidents = []
         self._altron_incident_lock = Lock()
         self._sentinel_signals = SentinelSignals(self)
@@ -2036,13 +2038,22 @@ class IPDSWindow(QMainWindow):
                 payload = json.dumps(result, ensure_ascii=True)
                 self._js("if(window.ingestAltronInvestigation)window.ingestAltronInvestigation(" + payload + ");")
             elif action == "task":
+                if not self.altron_policy.get()["enabled"]:
+                    raise ValueError("Enable ALTRON before submitting brain tasks.")
                 request = str(command.get("request", ""))[:1000]
                 latest = self._altron_latest_incident
+                with self._altron_task_lock:
+                    if self._altron_task_running:
+                        raise ValueError("ALTRON is already processing a task.")
+                    self._altron_task_running = True
                 def run_altron_task():
                     try:
                         result = self.altron_assistant.handle(request, latest)
                     except Exception as exc:
                         result = {"assistant": "ALTRON", "status": "error", "error": str(exc)[:400]}
+                    finally:
+                        with self._altron_task_lock:
+                            self._altron_task_running = False
                     self._altron_task_signals.result.emit(result)
                 Thread(target=run_altron_task, name="ALTRON-Task", daemon=True).start()
             else:
