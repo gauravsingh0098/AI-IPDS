@@ -754,6 +754,49 @@ button:disabled { opacity:.42; cursor:not-allowed; transform:none; }
 @media(prefers-reduced-motion:reduce) {
   button, .nav-btn, .ctrl-btn, .nav-links a { transition:none !important; }
 }
+
+/* ALTRON mode — red command-centre palette */
+html.altron-active { --bg:#090204!important;--surface:#16070a!important;--surface2:#26090f!important;--border:#5b1723!important;--accent:#ff2948!important;--accent2:#ff5a67!important;--accent3:#ff718b!important;--accent4:#ff9b65!important;--text:#fff0f2!important;--muted:#c18a94!important;--danger:#ff2948!important;--warning:#ff9b65!important;--safe:#ff718b!important;--info:#ff9b9b!important; }
+body.altron-active { background:radial-gradient(ellipse at 75% 0%,rgba(255,25,60,.16),transparent 38%),#090204!important; }
+body.altron-active nav { border-bottom-color:rgba(255,41,72,.5)!important;box-shadow:0 8px 28px rgba(255,20,55,.1); }
+body.altron-active .nav-logo,body.altron-active .nav-status,body.altron-active .nav-links a.active { color:#ff2948!important; }
+.altron-master-toggle { border-color:rgba(255,41,72,.65)!important;color:#ff718b!important;font-weight:800;letter-spacing:.7px; }
+.altron-master-toggle.is-on { background:rgba(255,25,60,.2)!important;box-shadow:0 0 18px rgba(255,25,60,.25);color:#fff!important; }
+.altron-page { max-width:1500px;margin:0 auto;padding:2rem; }
+.altron-header { display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:1rem 0 2rem;padding:1.5rem;border:1px solid rgba(255,41,72,.25);border-radius:16px;background:linear-gradient(130deg,rgba(70,8,20,.5),rgba(18,5,9,.85)); }
+.altron-kicker,.altron-panel-head span { color:#ff718b;font:700 .68rem 'Space Mono',monospace;letter-spacing:2px; }
+.altron-header h1 { font-size:clamp(2rem,4vw,3.4rem);margin:.5rem 0;color:#fff;letter-spacing:-1px; }
+.altron-header h1 span { color:#ff2948; }
+.altron-header p,.altron-panel p,.altron-panel li { color:var(--muted);line-height:1.65; }
+.altron-state { display:grid;gap:.5rem;text-align:right;color:#ff718b;font:700 .72rem 'Space Mono',monospace; }
+.altron-state small { color:var(--muted); }
+.altron-metrics { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin-bottom:1rem; }
+.altron-metrics article,.altron-panel { background:linear-gradient(145deg,#18090d,#0d0508);border:1px solid rgba(255,41,72,.2);border-radius:14px;padding:1.2rem; }
+.altron-metrics small { display:block;color:#c18a94;font: .65rem 'Space Mono',monospace;letter-spacing:1px; }
+.altron-metrics strong { display:block;margin-top:.55rem;color:#ff718b;font:700 1.4rem 'Space Mono',monospace; }
+.altron-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem; }
+.altron-wide { grid-column:1/-1; }
+.altron-panel h2 { color:#ff718b;font:700 .78rem 'Space Mono',monospace;letter-spacing:1px;margin-bottom:.8rem; }
+.altron-panel-head { display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.9rem; }
+.altron-panel-head h2 { margin:0; }
+.altron-panel ul,.altron-panel ol { padding-left:1.2rem;margin-top:.7rem; }
+.altron-panel li { margin:.35rem 0;font-size:.9rem; }
+.altron-controls { display:flex;align-items:end;gap:1rem;flex-wrap:wrap;margin-top:1rem; }
+.altron-controls label { display:grid;gap:.4rem;color:#ff9aa9;font-size:.8rem; }
+.altron-controls select { background:#18090d;color:#fff;border:1px solid #762133;border-radius:7px;padding:.65rem; }
+.altron-action { background:rgba(255,25,60,.12);border:1px solid rgba(255,41,72,.55);border-radius:7px;padding:.7rem 1rem;color:#ff718b;font-weight:700;cursor:pointer; }
+.altron-action:hover { background:rgba(255,25,60,.22); }
+.altron-note { margin-top:1rem;padding:.8rem;border-left:3px solid #ff2948;background:rgba(255,25,60,.07);color:#d9a0a9;font-size:.82rem;line-height:1.5; }
+.altron-honey-ports { margin:1rem 0;color:#fff;font:700 1rem 'Space Mono',monospace; }
+.altron-incident-list { display:grid;gap:.65rem; }
+.altron-incident { display:flex;justify-content:space-between;gap:1rem;padding:.8rem;border:1px solid rgba(255,41,72,.18);border-radius:8px;background:rgba(255,25,60,.04); }
+.altron-incident b,.altron-incident small { display:block; }
+.altron-incident b { color:#ff9aa9; }
+.altron-incident small,.altron-incident p,.altron-incident span { color:var(--muted);font-size:.78rem; }
+.altron-incident p { margin-top:.3rem; }
+.altron-empty { color:var(--muted);padding:1rem;text-align:center; }
+@media(max-width:900px){.altron-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.altron-grid{grid-template-columns:1fr}.altron-wide{grid-column:auto}.altron-header{align-items:flex-start;flex-direction:column}.altron-state{text-align:left}}
+
 </style>
 </head>
 <body>
@@ -803,8 +846,11 @@ button:disabled { opacity:.42; cursor:not-allowed; transform:none; }
     <a onclick="showTab('threat')">Threat Scores</a>
     <a onclick="showTab('corr')">Correlations</a>
     <a onclick="showTab('geo')"> Geo Intel</a>
+    <a onclick="showTab('altron')">ALTRON</a>
+    <a onclick="showTab('docs')">SOC Docs</a>
   </div>
   <div class="nav-right">
+    <button class="nav-btn altron-master-toggle" id="altron-master-toggle" aria-pressed="false">ALTRON · OFF</button>
     <div class="nav-status">
       <span id="status-dot" style="width:6px;height:6px;background:var(--accent);border-radius:50%;display:inline-block;animation:pulse 1.5s infinite;"></span>
       <span id="nav-status-txt">MONITORING ACTIVE</span>
@@ -2261,7 +2307,7 @@ function pauseTerminal() {
 // ════════════ NAV / TABS ════════════
 function showTab(tab) {
   // Include all tabs — native + Python-injected (threat, corr)
-  ['overview','alerts','blocked','flow','threat','corr','geo'].forEach(t => {
+  ['overview','alerts','blocked','flow','threat','corr','geo','altron','docs'].forEach(t => {
     const el = document.getElementById('tab-'+t);
     if (el) el.style.display = t===tab ? 'block' : 'none';
   });
@@ -4072,6 +4118,69 @@ function _esc(s) {
 // Advance timeline hourly
 setInterval(geoAdvanceTimeline, 3600000);
 </script>
+
+<!-- ALTRON COMMAND CENTRE -->
+<section id="tab-altron" class="altron-page" style="display:none">
+  <header class="altron-header">
+    <div><div class="altron-kicker">AUTONOMOUS DEFENCE INTELLIGENCE</div><h1>ALTRON <span>COMMAND</span></h1>
+    <p>Observe · Reason · Investigate · Contain · Verify · Recover</p></div>
+    <div class="altron-state"><b id="altron-master-state">DEFENCE LAYER STANDBY</b><small>Brain: <span id="altron-brain-state">unknown</span></small></div>
+  </header>
+  <div class="altron-metrics">
+    <article><small>OPEN INCIDENTS</small><strong id="altron-open-incidents">0</strong></article>
+    <article><small>INCIDENTS SEEN</small><strong id="altron-total-incidents">0</strong></article>
+    <article><small>AUTOMATION POLICY</small><strong id="altron-automation-level">assisted</strong></article>
+    <article><small>HONEY PORTS</small><strong id="altron-honeypot-state">STOPPED</strong></article>
+  </div>
+  <div class="altron-grid">
+    <article class="altron-panel altron-wide">
+      <div class="altron-panel-head"><h2>ALTRON BRAIN · DECISION CORE</h2><span>POLICY-GOVERNED</span></div>
+      <p>The brain builds incident context, separates observed facts from hypotheses, identifies evidence gaps and proposes proportionate responses. The local model is an analyst—not an unrestricted command executor.</p>
+      <div class="altron-controls">
+        <label>Automation level
+          <select id="altron-automation-select"><option value="manual">Manual</option><option value="assisted" selected>Assisted</option><option value="autonomous">Autonomous · reversible allowlist only</option></select>
+        </label>
+        <button class="altron-action" id="altron-investigate-btn">INVESTIGATE LATEST INCIDENT</button>
+      </div>
+      <div class="altron-note">High-impact actions always require administrator approval. Protected assets are excluded from automatic containment. Every action must be audited and verified.</div>
+    </article>
+    <article class="altron-panel">
+      <div class="altron-panel-head"><h2>HONEYPOT / HONEY PORTS</h2><span>LOOPBACK LAB</span></div>
+      <p>Controlled TCP listeners record connection metadata and a hash of a bounded sample. No command execution, shell or external binding.</p>
+      <div class="altron-honey-ports" id="altron-honeypot-ports">None</div>
+      <button class="altron-action" id="altron-honeypot-toggle" data-active="false" onclick="this.dataset.active=this.dataset.active!=='true'?'true':'false';this.textContent=this.dataset.active==='true'?'STOP HONEY PORTS':'START HONEY PORTS'">START HONEY PORTS</button>
+    </article>
+    <article class="altron-panel">
+      <div class="altron-panel-head"><h2>CAPABILITIES</h2><span>AVAILABLE MODULES</span></div>
+      <ul id="altron-capabilities"><li>Waiting for backend status</li></ul>
+    </article>
+    <article class="altron-panel">
+      <div class="altron-panel-head"><h2>LIMITATIONS & SAFEGUARDS</h2><span>SAFETY BOUNDARIES</span></div>
+      <ul id="altron-limitations"><li>Waiting for backend status</li></ul>
+    </article>
+    <article class="altron-panel altron-wide">
+      <div class="altron-panel-head"><h2>INCIDENT STREAM</h2><span>REAL IPDS EVENTS</span></div>
+      <div id="altron-incident-list" class="altron-incident-list"><div class="altron-empty">No ALTRON incidents received yet. Start capture to feed real telemetry.</div></div>
+    </article>
+  </div>
+</section>
+
+<!-- SOC DOCUMENTATION -->
+<section id="tab-docs" class="altron-page" style="display:none">
+  <header class="altron-header"><div><div class="altron-kicker">SECURITY OPERATIONS KNOWLEDGE BASE</div><h1>SOC <span>DOCUMENTATION</span></h1><p>Standard operating procedures for investigation, containment, evidence and recovery.</p></div></header>
+  <div class="altron-grid">
+    <article class="altron-panel"><h2>01 · ALERT TRIAGE</h2><ol><li>Confirm source, timestamp, asset, protocol and rule.</li><li>Preserve the original alert and EVE JSONL event.</li><li>Separate facts from assumptions; list evidence gaps.</li><li>Correlate events, identities, processes and destinations.</li><li>Set severity from impact, confidence and scope.</li></ol></article>
+    <article class="altron-panel"><h2>02 · INCIDENT INVESTIGATION</h2><ol><li>Build a timeline from network, endpoint and authentication logs.</li><li>Record evidence provenance and SHA-256 hashes.</li><li>Document hypotheses, confidence and alternative explanations.</li><li>Escalate suspected compromise to the incident commander.</li></ol></article>
+    <article class="altron-panel"><h2>03 · CONTAINMENT</h2><p>Use the least disruptive effective action. Prefer monitoring, rate limits and expiring blocks. Full isolation and emergency lockdown require administrator approval, recovery access and an audit record.</p></article>
+    <article class="altron-panel"><h2>04 · DIGITAL FORENSICS</h2><p>Preserve originals, record collector and acquisition time, generate SHA-256 manifests, maintain chain of custody and analyse verified copies. A hash supports integrity checks; it does not prove authenticity.</p></article>
+    <article class="altron-panel"><h2>05 · HONEYPOT OPERATIONS</h2><p>Use isolated lab assets and approved ports. The initial ALTRON listeners bind to loopback only. Review metadata; never retaliate against connecting systems.</p></article>
+    <article class="altron-panel"><h2>06 · AUTHORIZED RED TEAM</h2><p>Obtain written authorization and register allowed/excluded assets, testing window and rate limits. Start with passive inventory and configuration review. Stop on instability or scope ambiguity.</p></article>
+    <article class="altron-panel"><h2>07 · RECOVERY</h2><p>Validate eradication, restore known-good backups, rotate credentials with approval, verify service health and monitor recurrence. Close only after recovery checks and evidence preservation.</p></article>
+    <article class="altron-panel"><h2>08 · ALTRON BOUNDARIES</h2><p>AI may summarize evidence and recommend actions. It has no unrestricted shell access. Destructive actions require approval. Every response needs an owner, reason, timestamp, verification and rollback plan.</p></article>
+  </div>
+</section>
+
+<script src="altron_dashboard.js"></script>
 <script src="sentinel_controls.js"></script>
 <script src="sentinel_soc.js"></script>
 </body>
