@@ -121,8 +121,8 @@ class AltronBrain:
 
     def record_action(self, incident_id, action, status, actor="operator", details=None):
         action = str(action).upper()
-        if action in self.APPROVAL_REQUIRED and status != "approved": status = "approval_required"
-        if action not in self.REVERSIBLE | self.APPROVAL_REQUIRED | {"HUMAN_REVIEW", "NO_ACTION"}:
+        if action in AltronPolicy.APPROVAL_REQUIRED and status != "approved": status = "approval_required"
+        if action not in AltronPolicy.REVERSIBLE | AltronPolicy.APPROVAL_REQUIRED | {"HUMAN_REVIEW", "NO_ACTION"}:
             raise ValueError("Action is not allowlisted.")
         event = {"event": "response_action", "incident_id": str(incident_id)[:80], "action": action,
                  "status": str(status)[:32], "actor": str(actor)[:80], "details": details if isinstance(details, dict) else {}}
