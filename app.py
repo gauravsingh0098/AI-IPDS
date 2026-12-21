@@ -1190,13 +1190,10 @@ class IPDSWindow(QMainWindow):
                  time.perf_counter() - _web_t0)
         # Developer Console is initialized only when requested.
         self.devtools_view = None
-        s = self.web.settings()
-        s.setAttribute(QWebEngineSettings.WebAttribute.JavascriptEnabled, True)
-        s.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls, True)
-        s.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, True)
-        # Reduce compositor overhead
-        s.setAttribute(QWebEngineSettings.WebAttribute.ScrollAnimatorEnabled, False)
-        s.setAttribute(QWebEngineSettings.WebAttribute.PluginsEnabled, False)
+        # Avoid synchronous QWebEngineSettings access during startup.
+        # On some Linux Qt WebEngine builds, self.web.settings() can block
+        # before the event loop starts. Keep Qt's secure defaults and continue
+        # constructing the dashboard; JavaScript remains enabled by default.
         # Keep the web view background transparent so Qt's dark palette shows
         # through before the page finishes loading (prevents white flash).
         self.web.page().setBackgroundColor(QColor("#030712"))
