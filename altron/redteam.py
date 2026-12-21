@@ -2,7 +2,7 @@
 from __future__ import annotations
 import ipaddress, json, socket
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import Request, urlopen, build_opener, HTTPRedirectHandler
 from urllib.error import URLError, HTTPError
 
 class RedTeamScope:
@@ -37,6 +37,10 @@ class RedTeamScope:
             "excluded": ["credential attacks", "exploitation", "fuzzing", "denial of service",
                          "arbitrary port scanning", "out-of-scope redirects"]}
 
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
 class PassiveWebAssessment:
     SECURITY_HEADERS = {
         "strict-transport-security": "HSTS",
@@ -57,7 +61,8 @@ class PassiveWebAssessment:
             raise PermissionError("Only the standard HTTPS port is allowed.")
         request = Request(url, headers={"User-Agent": "AI-IPDS-ALTRON-PassiveAudit/1.0"}, method="GET")
         try:
-            with urlopen(request, timeout=self.timeout) as response:
+            opener = build_opener(_NoRedirect())
+            with opener.open(request, timeout=self.timeout) as response:
                 headers = {k.lower(): v for k, v in response.headers.items()}
                 status = response.status
                 final = urlsplit(response.geturl())
