@@ -1915,6 +1915,7 @@ class IPDSWindow(QMainWindow):
         # Send the persisted Sentinel policy to the dashboard.
         policy_json = json.dumps(self.sentinel_settings.get(), ensure_ascii=True)
         self._js("if(window.sentinelApplySettings)window.sentinelApplySettings(" + policy_json + ");")
+        self._push_altron_status()
 
         # JS bridge polling timer
         self._bridge_timer = QTimer()
@@ -1959,6 +1960,63 @@ class IPDSWindow(QMainWindow):
             "window._ipds_pending_unblock||''", self._handle_unblock_cmd)
         self.web.page().runJavaScript(
             "window._sentinel_pending_settings||''", self._handle_sentinel_settings)
+        self.web.page().runJavaScript(
+            "window._altron_pending_command||''", self._handle_altron_command)
+        with self._altron_incident_lock:
+            pending = self._altron_pending_incidents[:]
+            self._altron_pending_incidents.clear()
+        for incident in pending:
+            payload = json.dumps(incident, ensure_ascii=True)
+            self._js("if(window.ingestAltronIncident)window.ingestAltronIncident(" + payload + ");")
+
+    def _push_altron_status(self):
+        try:
+            status = self.altron_brain.status()
+            honey = self.altron_honeypot.status()
+            status.update({"honeypot_active": honey["active"], "honeypot_ports": honey["ports"]})
+            payload = json.dumps(status, ensure_ascii=True)
+            self._js("if(window.ingestAltronStatus)window.ingestAltronStatus(" + payload + ");")
+        except Exception as exc:
+            log.error("[ALTRON] Status update failed: %s", exc)
+
+    def _handle_altron_command(self, value):
+        if not value:
+            return
+        self._js("window._altron_pending_command=null;")
+        try:
+            command = json.loads(value)
+            action = command.get("action")
+            if action == "set_enabled" and isinstance(command.get("enabled"), bool):
+                enabled = command["enabled"]
+                self.altron_policy.update({"enabled": enabled})
+                self.sentinel_settings.update({"ai_enabled": enabled})
+                if not enabled:
+                    self.altron_honeypot.stop()
+                log.warning("[ALTRON] Defence layer %s", "enabled" if enabled else "disabled")
+            elif action == "set_automation":
+                self.altron_policy.update({"automation_level": command.get("level")})
+            elif action == "honeypot_start":
+                policy = self.altron_policy.get()
+                if not policy["enabled"]:
+                    raise ValueError("Enable ALTRON before starting honey ports.")
+                result = self.altron_honeypot.start(policy["honeypot_ports"])
+                log.warning("[ALTRON] Honeypot start result: %s", result)
+            elif action == "honeypot_stop":
+                self.altron_honeypot.stop()
+            elif action == "investigate_latest":
+                if not self._altron_latest_incident:
+                    raise ValueError("No incident has been received yet.")
+                result = self.altron_brain.investigate(self._altron_latest_incident)
+                payload = json.dumps(result, ensure_ascii=True)
+                self._js("if(window.ingestAltronInvestigation)window.ingestAltronInvestigation(" + payload + ");")
+            else:
+                raise ValueError("Unsupported ALTRON command.")
+            self._push_altron_status()
+        except (ValueError, TypeError, OSError, KeyError) as exc:
+            log.warning("[ALTRON] Command rejected: %s", exc)
+            message = json.dumps(str(exc), ensure_ascii=True)
+            self._js("if(window.toast)window.toast(" + message + ",'warn');")
+            self._push_altron_status()
 
     def _handle_sentinel_settings(self, val):
         if not val:
@@ -2301,6 +2359,7 @@ class IPDSWindow(QMainWindow):
                       exc_info=True)
 
     def closeEvent(self, event):
+        self.altron_honeypot.stop()
         self.sentinel_agents.stop()
         self._stop()
         self.tray.hide()
