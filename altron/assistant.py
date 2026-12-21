@@ -7,16 +7,18 @@ No shell, arbitrary code, unrestricted network or self-modifying tools exist.
 from __future__ import annotations
 import ipaddress, json, re
 from sentinel_agents import OllamaClient
+from .redteam import PassiveWebAssessment
 
 class AltronTaskAssistant:
     INTENTS = {"capabilities", "investigate_latest", "evidence_manifest",
-               "redteam_scope_plan", "redteam_add_scope", "threat_lookup",
+               "redteam_scope_plan", "redteam_add_scope", "redteam_passive_https", "threat_lookup",
                "protection_plan", "soc_guidance"}
 
     def __init__(self, settings_getter, brain, evidence, threat_intel, scope, protection):
         self.settings_getter = settings_getter
         self.brain, self.evidence, self.threat_intel = brain, evidence, threat_intel
         self.scope, self.protection = scope, protection
+        self.passive_assessment = PassiveWebAssessment(scope)
 
     def _classify(self, request):
         settings = self.settings_getter()
@@ -51,7 +53,12 @@ class AltronTaskAssistant:
                 intent, domain = "evidence_manifest", ""
                 match = re.search(r"([A-Za-z0-9_.-]+\.(?:pcap|pcapng|log|jsonl|txt|evtx))", request, re.I)
                 argument = match.group(1) if match else ""
-            elif "red team" in lower or "red-team" in lower: intent, argument, domain = "redteam_scope_plan", "", ""
+            elif "red team" in lower or "red-team" in lower:
+                url_match = re.search(r"https://[^\\s]+", request)
+                if url_match and ("header" in lower or "passive" in lower):
+                    intent, argument, domain = "redteam_passive_https", url_match.group(0), ""
+                else:
+                    intent, argument, domain = "redteam_scope_plan", "", ""
             elif "threat intel" in lower or "reputation" in lower: intent, argument, domain = "threat_lookup", "", ""
             elif any(x in lower for x in ("database", "credential", "process", "backup", "isolation")):
                 intent, argument, domain = "protection_plan", "", next((x for x in ("database","credentials","process","backup","lateral_movement","server","emergency") if x in lower), "database")
@@ -68,6 +75,9 @@ class AltronTaskAssistant:
             result = self.evidence.manifest(paths)
         elif intent == "redteam_scope_plan":
             result = self.scope.plan()
+        elif intent == "redteam_passive_https":
+            if not argument: raise ValueError("Provide an HTTPS URL that is already registered in the authorized scope.")
+            result = self.passive_assessment.inspect_https(argument)
         elif intent == "redteam_add_scope":
             if not argument: raise ValueError("Specify one exact authorized hostname or IP.")
             registered = self.scope.add(argument)
