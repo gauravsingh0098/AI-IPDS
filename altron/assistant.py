@@ -49,7 +49,7 @@ class AltronTaskAssistant:
             if "investigat" in lower: intent, argument, domain = "investigate_latest", "", ""
             elif "forensic" in lower or "evidence" in lower:
                 intent, domain = "evidence_manifest", ""
-                match = re.search(r"([A-Za-z0-9_.-]+\\.(?:pcap|pcapng|log|jsonl|txt|evtx))", request, re.I)
+                match = re.search(r"([A-Za-z0-9_.-]+\.(?:pcap|pcapng|log|jsonl|txt|evtx))", request, re.I)
                 argument = match.group(1) if match else ""
             elif "red team" in lower or "red-team" in lower: intent, argument, domain = "redteam_scope_plan", "", ""
             elif "threat intel" in lower or "reputation" in lower: intent, argument, domain = "threat_lookup", "", ""
