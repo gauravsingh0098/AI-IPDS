@@ -47,7 +47,10 @@ class AltronTaskAssistant:
             lower = request.lower()
             classifier = "safe_keyword_fallback"
             if "investigat" in lower: intent, argument, domain = "investigate_latest", "", ""
-            elif "forensic" in lower or "evidence" in lower: intent, argument, domain = "evidence_manifest", "", ""
+            elif "forensic" in lower or "evidence" in lower:
+                intent, domain = "evidence_manifest", ""
+                match = re.search(r"([A-Za-z0-9_.-]+\\.(?:pcap|pcapng|log|jsonl|txt|evtx))", request, re.I)
+                argument = match.group(1) if match else ""
             elif "red team" in lower or "red-team" in lower: intent, argument, domain = "redteam_scope_plan", "", ""
             elif "threat intel" in lower or "reputation" in lower: intent, argument, domain = "threat_lookup", "", ""
             elif any(x in lower for x in ("database", "credential", "process", "backup", "isolation")):
@@ -67,7 +70,9 @@ class AltronTaskAssistant:
             result = self.scope.plan()
         elif intent == "redteam_add_scope":
             if not argument: raise ValueError("Specify one exact authorized hostname or IP.")
-            result = {"registered_scope": self.scope.add(argument),
+            registered = self.scope.add(argument)
+            self.brain.policy.update({"redteam_scope": registered})
+            result = {"registered_scope": registered,
                       "note": "Scope registration only; no scan or exploit was run."}
         elif intent == "threat_lookup":
             candidate = argument or request
