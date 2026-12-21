@@ -17,7 +17,7 @@ class AltronPolicy:
         self._lock = RLock()
         self._data = {"enabled": False, "automation_level": "assisted",
             "auto_actions": ["MONITOR", "RATE_LIMIT", "TEMP_BLOCK"],
-            "protected_ips": ["127.0.0.1/32", "::1/128"], "redteam_scope": [],
+            "protected_ips": ["127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "::1/128", "fc00::/7", "fe80::/10"], "redteam_scope": [],
             "honeypot_enabled": False, "honeypot_bind": "127.0.0.1",
             "honeypot_ports": [2222, 8081]}
         try:
@@ -99,7 +99,7 @@ class AltronBrain:
         except ValueError: pass
         if protected: action = "HUMAN_REVIEW"
         auto = policy["enabled"] and policy["automation_level"] == "autonomous" and action in policy["auto_actions"] and action in AltronPolicy.REVERSIBLE and not protected
-        return {"action": action, "execution": "eligible_for_policy_execution" if auto else "recommendation_only",
+        return {"action": action, "execution": "eligible_for_reviewed_adapter" if auto else "recommendation_only",
             "requires_approval": not auto, "reason": "Proportionate action selected from severity and score; protected assets are excluded.",
             "rollback": action in {"TEMP_BLOCK", "RATE_LIMIT"}}
 
