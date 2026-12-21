@@ -1493,6 +1493,29 @@ class IPDSWindow(QMainWindow):
                     self._altron_pending_incidents.append(incident)
                     if len(self._altron_pending_incidents) > 100:
                         self._altron_pending_incidents = self._altron_pending_incidents[-100:]
+
+                # First live ALTRON response adapter: reversible, five-minute
+                # temporary blocking only. It is opt-in and policy-gated.
+                altron_policy = self.altron_policy.get()
+                plan = self.altron_brain.plan_response(incident)
+                if (altron_policy["enabled"]
+                        and altron_policy["automation_level"] == "autonomous"
+                        and plan["execution"] == "eligible_for_reviewed_adapter"
+                        and plan["action"] == "TEMP_BLOCK"):
+                    source_ip = incident["source_ip"]
+                    if source_ip != "unknown" and not self.response.is_blocked(source_ip):
+                        self.response.respond(
+                            source_ip, "TEMP_BLOCK",
+                            "ALTRON policy: " + incident["signature"][:180],
+                            duration_seconds=300,
+                        )
+                        verified = self.response.is_blocked(source_ip)
+                        self.altron_brain.record_action(
+                            incident["id"], "TEMP_BLOCK",
+                            "executed" if verified else "not_executed",
+                            actor="ALTRON",
+                            details={"verified": verified, "duration_seconds": 300},
+                        )
             except Exception as exc:
                 log.error("[ALTRON] Incident intake failed: %s", exc)
 
