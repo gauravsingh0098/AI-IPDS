@@ -54,7 +54,7 @@ class AltronTaskAssistant:
                 match = re.search(r"([A-Za-z0-9_.-]+\.(?:pcap|pcapng|log|jsonl|txt|evtx))", request, re.I)
                 argument = match.group(1) if match else ""
             elif "red team" in lower or "red-team" in lower:
-                url_match = re.search(r"https://[^\\s]+", request)
+                url_match = re.search(r"https://[^\s]+", request)
                 if url_match and ("header" in lower or "passive" in lower):
                     intent, argument, domain = "redteam_passive_https", url_match.group(0), ""
                 else:
