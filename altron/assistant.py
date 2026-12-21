@@ -59,7 +59,7 @@ class AltronTaskAssistant:
                     intent, argument, domain = "redteam_passive_https", url_match.group(0), ""
                 else:
                     intent, argument, domain = "redteam_scope_plan", "", ""
-            elif "threat intel" in lower or "reputation" in lower: intent, argument, domain = "threat_lookup", "", ""
+            elif "threat intel" in lower or "reputation" in lower or "ioc" in lower or "lookup" in lower: intent, argument, domain = "threat_lookup", "", ""
             elif any(x in lower for x in ("database", "credential", "process", "backup", "isolation")):
                 intent, argument, domain = "protection_plan", "", next((x for x in ("database","credentials","process","backup","lateral_movement","server","emergency") if x in lower), "database")
             else: intent, argument, domain = "capabilities", "", ""
