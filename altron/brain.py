@@ -150,9 +150,9 @@ class AltronBrain:
         with self._lock: items = list(self._incidents.values())
         return {"enabled": p["enabled"], "automation_level": p["automation_level"], "brain": "ready",
             "open_incidents": sum(x["status"] == "open" for x in items), "incidents_seen": len(items),
-            "capabilities": ["incident triage and evidence-gap analysis", "policy-gated response planning",
+            "capabilities": ["incident triage and evidence-gap analysis", "policy-gated five-minute temporary blocking through the existing IPDS response engine",
                 "forensic SHA-256 evidence manifests", "loopback honeypot listeners",
                 "authorized-scope red-team planning", "SOC workflows and recovery guidance"],
             "limitations": ["No unrestricted shell or remote command execution.", "No autonomous destructive actions.",
-                "No external reputation claims without a provider.", "Forensic conclusions require analyst validation.",
+                "No external reputation claims without a provider.", "Firewall rule state is not independently verified by the current adapter.", "Forensic conclusions require analyst validation.",
                 "Red-team tasks require explicit authorized scope."]}
