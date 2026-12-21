@@ -18,7 +18,7 @@ class AltronPolicy:
         self._lock = RLock()
         self._data = {"enabled": False, "automation_level": "assisted",
             "auto_actions": ["MONITOR", "RATE_LIMIT", "TEMP_BLOCK"],
-            "protected_ips": list(DEFAULT_PROTECTED), "redteam_scope": [],
+            "protected_ips": list(self.DEFAULT_PROTECTED), "redteam_scope": [],
             "honeypot_enabled": False, "honeypot_bind": "127.0.0.1",
             "honeypot_ports": [2222, 8081]}
         try:
