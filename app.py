@@ -2425,8 +2425,8 @@ class IPDSWindow(QMainWindow):
             self._js(debug_js)
 
             # Main data push — payload_json is guaranteed ASCII-safe above.
-            # Also call _geoInitMap() so the canvas initialises if the geo tab
-            # is already visible (e.g. user opened it before capture started).
+            # Also call _geoInitMap() so the Overview GeoIP globe stays initialised
+            # while live telemetry is pushed from the backend.
             self._js(
                 f"if(window.ingestGeoData) window.ingestGeoData({payload_json});"
                 f"if(window._geoInitMap) window._geoInitMap();"
