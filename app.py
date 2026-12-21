@@ -1509,12 +1509,14 @@ class IPDSWindow(QMainWindow):
                             "ALTRON policy: " + incident["signature"][:180],
                             duration_seconds=300,
                         )
-                        verified = self.response.is_blocked(source_ip)
+                        engine_state = self.response.is_blocked(source_ip)
                         self.altron_brain.record_action(
                             incident["id"], "TEMP_BLOCK",
-                            "executed" if verified else "not_executed",
+                            "registered" if engine_state else "not_registered",
                             actor="ALTRON",
-                            details={"verified": verified, "duration_seconds": 300},
+                            details={"response_engine_state": engine_state,
+                                     "firewall_rule_verification": "not_independently_available",
+                                     "duration_seconds": 300},
                         )
             except Exception as exc:
                 log.error("[ALTRON] Incident intake failed: %s", exc)
