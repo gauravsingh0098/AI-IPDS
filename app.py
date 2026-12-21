@@ -2039,10 +2039,9 @@ class IPDSWindow(QMainWindow):
             action = command.get("action")
             if action == "set_enabled" and isinstance(command.get("enabled"), bool):
                 enabled = command["enabled"]
+                # ALTRON mode is independent of Sentinel AI preferences.
+                # Disabling ALTRON must not disable normal Sentinel/IPDS analysis.
                 self.altron_policy.update({"enabled": enabled})
-                sentinel_policy = self.sentinel_settings.update({"ai_enabled": enabled})
-                policy_payload = json.dumps(sentinel_policy, ensure_ascii=True)
-                self._js("if(window.sentinelApplySettings)window.sentinelApplySettings(" + policy_payload + ");")
                 if not enabled:
                     self.altron_honeypot.stop()
                 log.warning("[ALTRON] Defence layer %s", "enabled" if enabled else "disabled")
