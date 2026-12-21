@@ -51,6 +51,6 @@ class AltronTests(unittest.TestCase):
     def test_protection_actions_are_approval_gated(self):
         proposal = ProtectionPlanner().propose("database", "Suspicious database activity")
         self.assertEqual(proposal.action, "DATABASE_READ_ONLY")
-        self.assertTrue(proposal.approval_required")
+        self.assertTrue(proposal.approval_required))
 
 if __name__ == "__main__": unittest.main()
