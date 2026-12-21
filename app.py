@@ -51,7 +51,10 @@ from typing import Optional
 
 from sentinel_settings import SentinelSettings
 from sentinel_agents import SentinelAgentOrchestrator
-from altron import AltronBrain, AltronPolicy, HoneyPortManager
+from altron import AltronBrain, AltronPolicy, HoneyPortManager, EvidenceVault
+from altron.protection import ProtectionPlanner
+from altron.redteam import RedTeamScope, PassiveWebAssessment
+from altron.threat_intel import ThreatIntelStore
 
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -1043,6 +1046,11 @@ class IPDSWindow(QMainWindow):
         self.altron_policy = AltronPolicy()
         self.altron_brain = AltronBrain(self.altron_policy)
         self.altron_honeypot = HoneyPortManager()
+        self.altron_evidence = EvidenceVault()
+        self.altron_protection = ProtectionPlanner()
+        self.altron_threat_intel = ThreatIntelStore()
+        self.altron_redteam_scope = RedTeamScope(self.altron_policy.get().get("redteam_scope", []))
+        self.altron_redteam = PassiveWebAssessment(self.altron_redteam_scope)
         self._altron_latest_incident = None
         self._altron_pending_incidents = []
         self._altron_incident_lock = Lock()
@@ -1800,6 +1808,7 @@ class IPDSWindow(QMainWindow):
     def _on_sentinel_result(self, result: dict):
         """Persist and display a completed Ollama investigation on the GUI thread."""
         try:
+            self.altron_brain.record_model_assessment(result)
             os.makedirs("logs", exist_ok=True)
             with open("logs/sentinel_investigations.jsonl", "a", encoding="utf-8") as fh:
                 fh.write(json.dumps(result, ensure_ascii=True) + "\n")
@@ -1973,7 +1982,10 @@ class IPDSWindow(QMainWindow):
         try:
             status = self.altron_brain.status()
             honey = self.altron_honeypot.status()
-            status.update({"honeypot_active": honey["active"], "honeypot_ports": honey["ports"]})
+            status.update({"honeypot_active": honey["active"], "honeypot_ports": honey["ports"],
+                           "evidence_root": str(self.altron_evidence.root),
+                           "redteam_scope_count": len(self.altron_redteam_scope.targets),
+                           "threat_intel": "local IOC store"})
             payload = json.dumps(status, ensure_ascii=True)
             self._js("if(window.ingestAltronStatus)window.ingestAltronStatus(" + payload + ");")
         except Exception as exc:
