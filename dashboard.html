@@ -795,6 +795,10 @@ body.altron-active .nav-logo,body.altron-active .nav-status,body.altron-active .
 .altron-incident small,.altron-incident p,.altron-incident span { color:var(--muted);font-size:.78rem; }
 .altron-incident p { margin-top:.3rem; }
 .altron-empty { color:var(--muted);padding:1rem;text-align:center; }
+.altron-task-console { display:grid;gap:.7rem;margin-top:1rem; }
+.altron-task-console label { color:#ff9aa9;font:700 .68rem 'Space Mono',monospace;letter-spacing:1px; }
+.altron-task-console textarea { width:100%;resize:vertical;min-height:74px;background:#10070a;color:#fff;border:1px solid #762133;border-radius:8px;padding:.8rem;font: .85rem 'Outfit',sans-serif; }
+.altron-task-console pre { white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;background:#080407;border:1px solid rgba(255,41,72,.2);border-radius:8px;padding:.8rem;color:#f0c4cb;font-size:.78rem;line-height:1.5; }
 @media(max-width:900px){.altron-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.altron-grid{grid-template-columns:1fr}.altron-wide{grid-column:auto}.altron-header{align-items:flex-start;flex-direction:column}.altron-state{text-align:left}}
 
 </style>
@@ -4144,6 +4148,12 @@ setInterval(geoAdvanceTimeline, 3600000);
       <div class="altron-note" id="altron-investigation-result">No investigation requested yet.</div>
       </div>
       <div class="altron-note">High-impact actions always require administrator approval. Protected assets are excluded from automatic containment. Every action must be audited and verified.</div>
+      <div class="altron-task-console">
+        <label for="altron-task-input">ASK ALTRON TO PERFORM A DEFENSIVE TASK</label>
+        <textarea id="altron-task-input" rows="3" placeholder="Examples: investigate the latest incident; create an evidence manifest for capture-01.pcap; show my authorized red-team scope; look up IOC 192.0.2.10; plan database protection."></textarea>
+        <button class="altron-action" id="altron-task-submit">SEND TASK TO ALTRON BRAIN</button>
+        <pre id="altron-task-result" aria-live="polite">ALTRON task output will appear here. Tasks are limited to validated defensive tools.</pre>
+      </div>
     </article>
     <article class="altron-panel">
       <div class="altron-panel-head"><h2>HONEYPOT / HONEY PORTS</h2><span>LOOPBACK LAB</span></div>
