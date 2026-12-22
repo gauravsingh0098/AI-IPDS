@@ -4,6 +4,7 @@
   "use strict";
   if (window.__ultronFrontendInstalled) return;
   window.__ultronFrontendInstalled = true;
+
   const get = id => document.getElementById(id);
   const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -30,7 +31,7 @@
     const command = get("tab-altron");
     if (docs) docs.setAttribute("aria-hidden", "false");
     if (command) command.setAttribute("aria-hidden", "true");
-    window.scrollTo({top:0, behavior:reduceMotion ? "auto" : "smooth"});
+    window.scrollTo({top: 0, behavior: reduceMotion ? "auto" : "smooth"});
   }
 
   function showCommand() {
@@ -39,7 +40,7 @@
     const command = get("tab-altron");
     if (docs) docs.setAttribute("aria-hidden", "true");
     if (command) command.setAttribute("aria-hidden", "false");
-    window.scrollTo({top:0, behavior:reduceMotion ? "auto" : "smooth"});
+    window.scrollTo({top: 0, behavior: reduceMotion ? "auto" : "smooth"});
   }
 
   function addDocsReturn() {
@@ -57,39 +58,52 @@
     const shell = document.querySelector("#tab-altron .altron-command-shell");
     const header = shell && shell.querySelector(".altron-header");
     if (!shell || !header || shell.querySelector(".ultron-section-nav")) return;
+
     const entries = [
       ["SYSTEM", ".altron-command-top"],
       ["CAPABILITIES", ".altron-module-grid"],
       ["BRAIN & CONTROLS", ".altron-command-bottom"],
-      ["INCIDENT STREAM", ".altron-wide"],\n      ["SOC RUNBOOK", "#tab-docs"]
+      ["INCIDENT STREAM", ".altron-wide"],
+      ["SOC RUNBOOK", "#tab-docs"]
     ];
+
     const nav = document.createElement("nav");
     nav.className = "ultron-section-nav";
     nav.setAttribute("aria-label", "ULTRON command centre sections");
+
     entries.forEach(([label, selector], index) => {
-      const target = shell.querySelector(selector);
+      const isDocs = selector === "#tab-docs";
+      const target = isDocs ? get("tab-docs") : shell.querySelector(selector);
       if (!target) return;
       if (!target.id) target.id = "ultron-section-" + (index + 1);
+
       const link = document.createElement("a");
       link.href = "#" + target.id;
       link.textContent = label;
       link.addEventListener("click", event => {
         event.preventDefault();
-        if (isDocs) { openDocs(); return; }\n        target.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "start"});
+        if (isDocs) {
+          openDocs();
+          return;
+        }
+        target.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "start"});
       });
       nav.appendChild(link);
     });
+
     header.insertAdjacentElement("afterend", nav);
   }
 
   function accessibility() {
     const toggle = get("altron-master-toggle");
     if (toggle) toggle.setAttribute("aria-label", "Toggle ULTRON command centre");
+
     const incidents = get("altron-incident-list");
     if (incidents) {
       incidents.setAttribute("aria-live", "polite");
       incidents.setAttribute("aria-relevant", "additions text");
     }
+
     const result = get("altron-task-result");
     if (result) result.setAttribute("role", "status");
   }
@@ -97,6 +111,8 @@
   function observeMode() {
     const observer = new MutationObserver(() => {
       const enabled = document.body.classList.contains("altron-mode");
+      if (!enabled) document.body.classList.remove("ultron-docs-open");
+
       const toggle = get("altron-master-toggle");
       if (toggle) {
         toggle.textContent = enabled ? "ULTRON · ON" : "ULTRON · OFF";
@@ -104,10 +120,21 @@
       }
       document.documentElement.dataset.ultronMode = enabled ? "on" : "off";
     });
-    observer.observe(document.body, {attributes:true, attributeFilter:["class"]});
+    observer.observe(document.body, {attributes: true, attributeFilter: ["class"]});
   }
 
-  function init() { brand(); addSectionNav(); addDocsReturn(); accessibility(); observeMode(); window.altronOpenDocs = openDocs; }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, {once:true});
-  else init();
+  function init() {
+    brand();
+    addSectionNav();
+    addDocsReturn();
+    accessibility();
+    observeMode();
+    window.altronOpenDocs = openDocs;
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init, {once: true});
+  } else {
+    init();
+  }
 })();
