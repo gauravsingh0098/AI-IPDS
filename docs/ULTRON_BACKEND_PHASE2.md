@@ -63,6 +63,21 @@ The response engine checks protected networks before automatic response, manual 
 
 Existing firewall rules are not automatically removed by this change. If an address was blocked by an earlier version, review the existing blocked-IP records and firewall state before changing it.
 
+## Firewall adapter
+
+OS firewall command execution now lives in altron.firewall.IPBlocker instead of the large app module.
+
+- Linux IPv4 uses iptables; IPv6 uses ip6tables.
+- Both INPUT and OUTPUT directions are checked and installed.
+- Existing matching rules are not duplicated.
+- If a second rule cannot be installed, rules inserted by that attempt are rolled back.
+- Partial unblocking attempts restore rules already removed where possible.
+- Unsupported platforms, invalid addresses, missing tools, and command failures return a failure result.
+- ResponseEngine only records an address as blocked after the firewall adapter reports success.
+- ResponseEngine retains blocked state if firewall removal cannot be verified.
+
+Unit tests mock subprocess calls and validate both directions, IPv6 tool selection, invalid input rejection, and rollback paths. These tests do not execute firewall commands on the CI runner.
+
 ## Safety defaults
 
 - ULTRON remains disabled by default.
