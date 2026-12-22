@@ -1,12 +1,13 @@
 """ULTRON defensive reasoning, response governance and audit."""
 from __future__ import annotations
-import ipaddress, json, os, uuid
+import ipaddress, json, math, os, uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import RLock
 
 from .incident_store import IncidentStore
 from .network_policy import is_protected_address
+from .correlation import CorrelationEngine
 
 def utc():
     return datetime.now(timezone.utc).isoformat()
@@ -70,10 +71,12 @@ class AltronPolicy:
 
 class AltronBrain:
     def __init__(self, policy=None, audit_path="logs/altron_audit.jsonl",
-                 incident_db_path="logs/ultron_incidents.sqlite3", incident_store=None):
+                 incident_db_path="logs/ultron_incidents.sqlite3", incident_store=None,
+                 correlation_engine=None):
         self.policy = policy or AltronPolicy()
         self.audit_path = Path(audit_path)
         self.store = incident_store or IncidentStore(incident_db_path)
+        self.correlator = correlation_engine or CorrelationEngine()
         self._lock = RLock()
 
     def _audit(self, event):
@@ -88,18 +91,37 @@ class AltronBrain:
         except ValueError: source = "unknown"
         severity = str(telemetry.get("severity", "INFO")).upper()
         if severity not in {"INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"}: severity = "INFO"
-        try: score = max(0.0, min(100.0, float(telemetry.get("threat_score", 0))))
-        except (TypeError, ValueError): score = 0.0
+        try:
+            score = float(telemetry.get("threat_score", 0))
+            if not math.isfinite(score):
+                score = 0.0
+            score = max(0.0, min(100.0, score))
+        except (TypeError, ValueError, OverflowError):
+            score = 0.0
         iid = str(telemetry.get("id") or uuid.uuid4())[:80]
-        item = {"id": iid, "timestamp": utc(), "source_ip": source, "severity": severity,
-            "category": str(telemetry.get("category", ""))[:80],
-            "signature": str(telemetry.get("signature") or telemetry.get("msg") or "")[:300],
-            "threat_score": score, "status": "open", "decision": None}
         if self.store.get_incident(iid) is not None:
             iid = str(uuid.uuid4())
-            item["id"] = iid
+        category = str(telemetry.get("category", ""))[:80]
+        signature = str(telemetry.get("signature") or telemetry.get("msg") or "")[:300]
+        correlation = self.correlator.correlate({
+            "id": iid, "source_ip": source, "severity": severity,
+            "category": category, "signature": signature, "threat_score": score,
+        })
+        if correlation:
+            score = min(100.0, score + correlation["score_bonus"])
+            if score >= 85:
+                severity = "CRITICAL"
+            elif score >= 65 and severity in {"INFO", "LOW", "MEDIUM"}:
+                severity = "HIGH"
+        item = {"id": iid, "timestamp": utc(), "source_ip": source, "severity": severity,
+            "category": category, "signature": signature,
+            "threat_score": score, "status": "open", "decision": None}
+        if correlation:
+            item["correlation"] = correlation
         item = self.store.create_incident(item)
-        self._audit({"event": "incident_ingested", "incident_id": iid, "source_ip": source, "severity": severity, "threat_score": score})
+        self._audit({"event": "incident_ingested", "incident_id": iid, "source_ip": source,
+                     "severity": severity, "threat_score": score,
+                     "correlation_id": correlation["correlation_id"] if correlation else None})
         return dict(item)
 
     def get_incident(self, incident_id):
@@ -116,9 +138,15 @@ class AltronBrain:
         policy = self.policy.get()
         protected = self.policy.is_protected_ip(incident.get("source_ip", ""))
         if protected: action = "HUMAN_REVIEW"
-        auto = policy["enabled"] and policy["automation_level"] == "autonomous" and action in policy["auto_actions"] and action in AltronPolicy.REVERSIBLE and not protected
+        # A correlation is useful context, but never grants execution authority.
+        auto = (policy["enabled"] and policy["automation_level"] == "autonomous"
+                and action in policy["auto_actions"] and action in AltronPolicy.REVERSIBLE
+                and not protected and not incident.get("correlation"))
+        reason = ("Correlated evidence requires analyst validation before response."
+                  if incident.get("correlation") else
+                  "Proportionate action selected from severity and score; protected assets are excluded.")
         return {"action": action, "execution": "eligible_for_reviewed_adapter" if auto else "recommendation_only",
-            "requires_approval": not auto, "reason": "Proportionate action selected from severity and score; protected assets are excluded.",
+            "requires_approval": not auto, "reason": reason,
             "rollback": action in {"TEMP_BLOCK", "RATE_LIMIT"}}
 
     def investigate(self, incident_id, telemetry=None):
@@ -128,11 +156,20 @@ class AltronBrain:
         facts = [f"Source IP: {item['source_ip']}", f"Severity: {item['severity']}",
                  f"Detection: {item['signature'] or 'No signature supplied'}", f"Threat score: {item['threat_score']:.1f}/100"]
         if isinstance(telemetry, dict) and telemetry.get("protocol"): facts.append("Protocol: " + str(telemetry["protocol"])[:16])
-        gaps = ["External reputation lookup is not configured.", "No packet capture or host forensic artifact attached."]
+        correlation = item.get("correlation")
+        if correlation:
+            facts.append("Correlation: " + correlation["rule"] + " (" +
+                         ", ".join(correlation["categories"]) + ")")
+        gaps = ["No provider-backed reputation result was attached to this incident.",
+                "No packet capture or host forensic artifact attached."]
         plan = self.plan_response(item)
+        confidence = int(correlation.get("confidence", 35)) if correlation else 35
         result = {"incident_id": incident_id, "timestamp": utc(), "observed_facts": facts,
-            "hypotheses": ["Suspicious activity requires corroboration."] if item["severity"] in ("HIGH", "CRITICAL") else [],
-            "evidence_gaps": gaps, "response_plan": plan, "confidence": 35,
+            "correlation": correlation,
+            "hypotheses": ["Multiple alert classes indicate a possible multi-stage sequence; validate supporting evidence."]
+                if correlation else (["Suspicious activity requires corroboration."]
+                                      if item["severity"] in ("HIGH", "CRITICAL") else []),
+            "evidence_gaps": gaps, "response_plan": plan, "confidence": confidence,
             "reasoning": "Deterministic evidence-led triage; optional local LLM findings remain advisory.",
             "limitations": ["Alert metadata only unless additional evidence is attached.", "No external lookup was performed."]}
         self.store.add_investigation(incident_id, result)
@@ -175,8 +212,12 @@ class AltronBrain:
         return {"enabled": p["enabled"], "automation_level": p["automation_level"], "brain": "ready",
             "open_incidents": counts["open"], "active_incidents": counts["active"],
             "incidents_seen": counts["total"],
-            "capabilities": ["incident triage and evidence-gap analysis", "policy-gated five-minute temporary blocking through the existing IPDS response engine",
-                "forensic SHA-256 evidence manifests", "loopback honeypot listeners",
+            "correlation": self.correlator.status(),
+            "capabilities": ["incident triage and evidence-gap analysis",
+                "bounded cross-alert correlation across source activity",
+                "policy-gated five-minute temporary blocking through the existing IPDS response engine",
+                "SHA-256 evidence manifests and JSONL event timelines",
+                "offline typed IOC lookup and feed import", "loopback honeypot listeners",
                 "authorized-scope red-team planning", "SOC workflows and recovery guidance"],
             "limitations": ["No unrestricted shell or remote command execution.", "No autonomous destructive actions.",
                 "No external reputation claims without a provider.", "Firewall rule state is not independently verified by the current adapter.", "Forensic conclusions require analyst validation.",

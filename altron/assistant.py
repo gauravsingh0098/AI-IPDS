@@ -5,15 +5,17 @@ and every operation is implemented by a local, purpose-built Python function.
 No shell, arbitrary code, unrestricted network or self-modifying tools exist.
 """
 from __future__ import annotations
-import ipaddress, json, re
+import json, re
 from sentinel_agents import OllamaClient
 from .llm import NvidiaNimClient
 from .redteam import PassiveWebAssessment
+from .threat_intel import normalize_indicator
 
 class AltronTaskAssistant:
-    INTENTS = {"capabilities", "investigate_latest", "evidence_manifest",
-               "redteam_scope_plan", "redteam_add_scope", "redteam_passive_https", "threat_lookup",
-               "protection_plan", "soc_guidance"}
+    INTENTS = {"capabilities", "investigate_latest", "correlation_latest",
+               "evidence_manifest", "forensic_timeline",
+               "redteam_scope_plan", "redteam_add_scope", "redteam_passive_https",
+               "threat_lookup", "protection_plan", "soc_guidance"}
 
     def __init__(self, settings_getter, brain, evidence, threat_intel, scope, protection):
         self.settings_getter = settings_getter
@@ -66,9 +68,15 @@ class AltronTaskAssistant:
             lower = request.lower()
             classifier = "safe_keyword_fallback"
             if "investigat" in lower: intent, argument, domain = "investigate_latest", "", ""
+            elif "correlation" in lower or "attack chain" in lower:
+                intent, argument, domain = "correlation_latest", "", ""
+            elif "timeline" in lower or "jsonl timeline" in lower:
+                intent, domain = "forensic_timeline", ""
+                match = re.search(r"([A-Za-z0-9_./-]+\.(?:jsonl|ndjson|log|txt))", request, re.I)
+                argument = match.group(1) if match else ""
             elif "forensic" in lower or "evidence" in lower:
                 intent, domain = "evidence_manifest", ""
-                match = re.search(r"([A-Za-z0-9_.-]+\.(?:pcap|pcapng|log|jsonl|txt|evtx))", request, re.I)
+                match = re.search(r"([A-Za-z0-9_./-]+\.(?:pcap|pcapng|log|jsonl|ndjson|txt|evtx))", request, re.I)
                 argument = match.group(1) if match else ""
             elif "red team" in lower or "red-team" in lower:
                 url_match = re.search(r"https://[^\s]+", request)
@@ -86,10 +94,20 @@ class AltronTaskAssistant:
         elif intent == "investigate_latest":
             if not latest_incident: raise ValueError("There is no captured incident to investigate yet.")
             result = self.brain.investigate(latest_incident)
+        elif intent == "correlation_latest":
+            incidents = self.brain.list_incidents(limit=100)
+            correlated = [item for item in incidents if isinstance(item.get("correlation"), dict)]
+            result = {"correlated_incidents": correlated[:25], "count": len(correlated),
+                      "window": self.brain.correlator.status(),
+                      "note": "Correlation is deterministic advisory context, not proof of attribution."}
         elif intent == "evidence_manifest":
             paths = [x.strip() for x in argument.split(",") if x.strip()]
             if not paths: raise ValueError("Specify evidence filenames already stored under the evidence directory.")
             result = self.evidence.manifest(paths)
+        elif intent == "forensic_timeline":
+            paths = [x.strip() for x in argument.split(",") if x.strip()]
+            if not paths: raise ValueError("Specify JSONL evidence filenames stored under the evidence directory.")
+            result = self.evidence.timeline_jsonl(paths)
         elif intent == "redteam_scope_plan":
             result = self.scope.plan()
         elif intent == "redteam_passive_https":
@@ -103,9 +121,16 @@ class AltronTaskAssistant:
                       "note": "Scope registration only; no scan or exploit was run."}
         elif intent == "threat_lookup":
             candidate = argument or request
-            match = re.search(r"(?:\d{1,3}\.){3}\d{1,3}", candidate)
-            if not match: raise ValueError("Provide an IPv4 address for the local IOC lookup.")
-            result = self.threat_intel.lookup(str(ipaddress.ip_address(match.group(0))))
+            indicator = None
+            for token in re.findall(r"[A-Za-z0-9._:-]+", candidate):
+                try:
+                    indicator, _kind = normalize_indicator(token)
+                    break
+                except ValueError:
+                    continue
+            if not indicator:
+                raise ValueError("Provide an IPv4/IPv6 address, domain or supported file hash for local IOC lookup.")
+            result = self.threat_intel.lookup(indicator)
         elif intent == "protection_plan":
             if domain not in {"database","credentials","process","lateral_movement","backup","server","emergency"}:
                 lower = request.lower()
