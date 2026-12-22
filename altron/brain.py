@@ -171,7 +171,8 @@ class AltronBrain:
         p = self.policy.get()
         counts = self.store.counts()
         return {"enabled": p["enabled"], "automation_level": p["automation_level"], "brain": "ready",
-            "open_incidents": counts["active"], "incidents_seen": counts["total"],
+            "open_incidents": counts["open"], "active_incidents": counts["active"],
+            "incidents_seen": counts["total"],
             "capabilities": ["incident triage and evidence-gap analysis", "policy-gated five-minute temporary blocking through the existing IPDS response engine",
                 "forensic SHA-256 evidence manifests", "loopback honeypot listeners",
                 "authorized-scope red-team planning", "SOC workflows and recovery guidance"],
