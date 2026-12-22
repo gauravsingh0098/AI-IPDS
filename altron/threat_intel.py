@@ -5,7 +5,6 @@ performed by this module; imported source labels remain visible to analysts.
 """
 from __future__ import annotations
 
-import hashlib
 import ipaddress
 import re
 import sqlite3
