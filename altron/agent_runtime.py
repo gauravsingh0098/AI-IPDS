@@ -46,24 +46,28 @@ class UltronAgentRuntime:
                 raise ValueError("Tool argument declarations overlap.")
         self.max_steps = max(1, min(self.MAX_STEPS, int(max_steps)))
 
-    def _client(self):
+    def _clients(self):
         settings = self.settings_getter()
         provider = settings.get("ai_provider", "auto")
+        clients = []
         if provider in ("auto", "nvidia"):
             try:
-                return NvidiaNimClient(
+                clients.append((NvidiaNimClient(
                     settings.get("nvidia_model", "nvidia/nemotron-3.5-lightning-30b-a3b"),
                     settings.get("nvidia_timeout_seconds", 45),
-                ), "nvidia_nim"
+                ), "nvidia_nim"))
             except Exception:
                 if provider == "nvidia":
                     raise
-        client = OllamaClient(
-            settings.get("ollama_base_url", "http://127.0.0.1:11434"),
-            settings.get("ollama_model", "qwen2.5:3b"),
-            settings.get("ollama_timeout_seconds", 45),
-        )
-        return client, "local_ollama"
+        if provider in ("auto", "ollama"):
+            clients.append((OllamaClient(
+                settings.get("ollama_base_url", "http://127.0.0.1:11434"),
+                settings.get("ollama_model", "qwen2.5:3b"),
+                settings.get("ollama_timeout_seconds", 45),
+            ), "local_ollama"))
+        if not clients:
+            raise RuntimeError("No ULTRON AI provider is configured.")
+        return clients
 
     def _tool_catalog(self):
         return [{
@@ -98,7 +102,24 @@ class UltronAgentRuntime:
         request = str(request or "").strip()[:self.MAX_REQUEST_CHARS]
         if not request:
             raise ValueError("Enter a task for ULTRON.")
-        client, provider = self._client()
+        clients = self._clients()
+        active_client = [0]
+        provider = clients[0][1]
+
+        def ask(system_prompt, user_context):
+            nonlocal provider
+            while active_client[0] < len(clients):
+                client, name = clients[active_client[0]]
+                try:
+                    response = client.chat_json(system_prompt, user_context)
+                    provider = name
+                    return response
+                except Exception:
+                    if active_client[0] + 1 >= len(clients):
+                        raise
+                    active_client[0] += 1
+            raise RuntimeError("No ULTRON AI provider is available.")
+
         system = (
             "You are ULTRON, an evidence-led defensive SOC assistant. Help the operator "
             "investigate, explain, and plan defensive work. You may use ONLY the registered "
@@ -122,7 +143,7 @@ class UltronAgentRuntime:
                 "observations": observations[-self.max_steps:],
                 "instruction": "Choose one read-only tool or return a final answer.",
             }
-            response = client.chat_json(system, _redact_sensitive_context(
+            response = ask(system, _redact_sensitive_context(
                 json.dumps(context, ensure_ascii=True, default=str)
             ))
             if not isinstance(response, dict):
