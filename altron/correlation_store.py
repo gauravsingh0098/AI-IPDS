@@ -143,7 +143,7 @@ class CorrelationStore:
                     WHERE source_ip NOT IN (
                         SELECT source_ip FROM correlation_events
                         GROUP BY source_ip
-                        ORDER BY MAX(seen_at) DESC, source_ip ASC
+                        ORDER BY MAX(seen_at) DESC, MAX(id) DESC, source_ip ASC
                         LIMIT ?
                     )
                     """,
