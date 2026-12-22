@@ -13,7 +13,9 @@ retargeted after Phase 1 is integrated.
   directional flows.
 - Handles ordinary out-of-order segments and ignores retransmitted overlap.
 - Enforces per-stream byte, segment and total-stream limits.
-- Stops parsing at gaps; it does not guess missing bytes.
+- Stops parsing at gaps; it does not guess missing bytes. Gap and resource-limit
+  truncation counts are exposed so partial analysis is not mistaken for complete
+  reconstruction.
 - Extracts HTTP method and validated Host only. URL paths, query strings,
   headers, cookies, authorization values and bodies are never returned.
 - Parses TLS ClientHello SNI and legacy version only when the handshake record
@@ -30,6 +32,8 @@ retargeted after Phase 1 is integrated.
   to reduce PID-reuse confusion.
 - Collects no command lines, usernames, environment variables, executable
   paths, open files or file contents.
+- Deltas are withheld when either snapshot is truncated or its completeness
+  is unknown, avoiding false process-start/exit claims.
 - The baseline is held in memory only and resets when the application
   restarts. This is not a persistent EDR or continuous background monitor.
 - No process termination, service control or host configuration changes are
