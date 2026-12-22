@@ -24,6 +24,35 @@
     }
   }
 
+  function openDocs() {
+    document.body.classList.add("ultron-docs-open");
+    const docs = get("tab-docs");
+    const command = get("tab-altron");
+    if (docs) docs.setAttribute("aria-hidden", "false");
+    if (command) command.setAttribute("aria-hidden", "true");
+    window.scrollTo({top:0, behavior:reduceMotion ? "auto" : "smooth"});
+  }
+
+  function showCommand() {
+    document.body.classList.remove("ultron-docs-open");
+    const docs = get("tab-docs");
+    const command = get("tab-altron");
+    if (docs) docs.setAttribute("aria-hidden", "true");
+    if (command) command.setAttribute("aria-hidden", "false");
+    window.scrollTo({top:0, behavior:reduceMotion ? "auto" : "smooth"});
+  }
+
+  function addDocsReturn() {
+    const header = document.querySelector("#tab-docs .altron-header");
+    if (!header || header.querySelector(".ultron-docs-return")) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "altron-action ultron-docs-return";
+    button.textContent = "RETURN TO ULTRON COMMAND CENTRE";
+    button.addEventListener("click", showCommand);
+    header.appendChild(button);
+  }
+
   function addSectionNav() {
     const shell = document.querySelector("#tab-altron .altron-command-shell");
     const header = shell && shell.querySelector(".altron-header");
@@ -32,7 +61,7 @@
       ["SYSTEM", ".altron-command-top"],
       ["CAPABILITIES", ".altron-module-grid"],
       ["BRAIN & CONTROLS", ".altron-command-bottom"],
-      ["INCIDENT STREAM", ".altron-wide"]
+      ["INCIDENT STREAM", ".altron-wide"],\n      ["SOC RUNBOOK", "#tab-docs"]
     ];
     const nav = document.createElement("nav");
     nav.className = "ultron-section-nav";
@@ -46,7 +75,7 @@
       link.textContent = label;
       link.addEventListener("click", event => {
         event.preventDefault();
-        target.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "start"});
+        if (isDocs) { openDocs(); return; }\n        target.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "start"});
       });
       nav.appendChild(link);
     });
@@ -78,7 +107,7 @@
     observer.observe(document.body, {attributes:true, attributeFilter:["class"]});
   }
 
-  function init() { brand(); addSectionNav(); accessibility(); observeMode(); }
+  function init() { brand(); addSectionNav(); addDocsReturn(); accessibility(); observeMode(); window.altronOpenDocs = openDocs; }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, {once:true});
   else init();
 })();
