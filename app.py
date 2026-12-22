@@ -740,8 +740,16 @@ class ResponseEngine:
 
     _DEFAULT_WHITELIST = ["127.0.0.0/8", "169.254.0.0/16"]
 
-    def __init__(self, db: Database, on_block=None, on_unblock=None):
+    def __init__(self, db: Database, on_block=None, on_unblock=None,
+                 protected_networks=None):
         self._db         = db
+        if callable(protected_networks):
+            self._protected_networks = protected_networks
+        elif protected_networks is None:
+            self._protected_networks = lambda: AltronPolicy.DEFAULT_PROTECTED
+        else:
+            configured_networks = tuple(protected_networks)
+            self._protected_networks = lambda: configured_networks
         self._on_block   = on_block
         self._on_unblock = on_unblock
         self._lock       = Lock()
@@ -757,18 +765,24 @@ class ResponseEngine:
 
     def respond(self, ip: str, action: str, reason: str = "",
                 duration_seconds: Optional[int] = None):
-        if not IPBlocker._valid(ip) or self._whitelisted(ip): return
+        if not IPBlocker._valid(ip) or self._whitelisted(ip):
+            return False
         with self._lock:
             if action in ("PERM_BLOCK", "TEMP_BLOCK"):
-                self._block(ip, reason, permanent=(action == "PERM_BLOCK"),
-                            duration_seconds=duration_seconds)
-            elif action == "ALERT":
+                return self._block(
+                    ip, reason, permanent=(action == "PERM_BLOCK"),
+                    duration_seconds=duration_seconds,
+                )
+            if action == "ALERT":
                 self._strike(ip, reason)
+                return True
+        return False
 
     def manual_block(self, ip: str, reason="Manual"):
-        if not IPBlocker._valid(ip): return
+        if not IPBlocker._valid(ip) or self._whitelisted(ip):
+            return False
         with self._lock:
-            self._block(ip, reason, permanent=True)
+            return self._block(ip, reason, permanent=True)
 
     def manual_unblock(self, ip: str):
         if not IPBlocker._valid(ip): return
@@ -792,7 +806,13 @@ class ResponseEngine:
         return self._rl
 
     def _block(self, ip, reason, permanent, duration_seconds: Optional[int] = None):
-        if ip in self._blocked: return
+        # Final enforcement guard: no caller (including strike/manual paths) may
+        # block an address inside a protected network.
+        if self._whitelisted(ip):
+            log.warning("[PROTECTION] Refusing to block protected address %s", ip)
+            return False
+        if ip in self._blocked:
+            return False
         self._blocked.add(ip)
         self._db.block(ip, reason, "PERM" if permanent else "TEMP")
         IPBlocker.block(ip)
@@ -807,6 +827,7 @@ class ResponseEngine:
             t.daemon = True
             self._timers[ip] = t
             t.start()
+        return True
 
     def _auto_unblock(self, ip):
         with self._lock:
@@ -824,6 +845,8 @@ class ResponseEngine:
             self._on_unblock(ip)
 
     def _strike(self, ip, reason):
+        if self._whitelisted(ip):
+            return
         self._strikes[ip] = self._strikes.get(ip, 0) + 1
         n = self._strikes[ip]
         if n >= self.STRIKE_PERM:
@@ -834,11 +857,27 @@ class ResponseEngine:
             log.warning(f"[STRIKE {n}] {ip} — {reason}")
 
     def _whitelisted(self, ip: str) -> bool:
+        """Check operator allowlists and live ULTRON protected networks.
+
+        Invalid addresses and failures reading the policy fail closed: they are
+        never considered safe candidates for an automatic block.
+        """
         try:
             addr = ipaddress.ip_address(ip)
-            return any(addr in net for net in self._wl)
         except ValueError:
-            return False
+            return True
+        networks = list(self._wl)
+        try:
+            configured = self._protected_networks()
+        except Exception as exc:
+            log.error("[PROTECTION] Could not load protected networks: %s", exc)
+            return True
+        for cidr in configured or ():
+            try:
+                networks.append(ipaddress.ip_network(str(cidr), strict=False))
+            except ValueError:
+                log.warning("[PROTECTION] Ignoring invalid protected network: %r", cidr)
+        return any(addr.version == net.version and addr in net for net in networks)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -1078,6 +1117,7 @@ class IPDSWindow(QMainWindow):
             self.db,
             on_block=self._on_block_cb,
             on_unblock=self._on_unblock_cb,
+            protected_networks=lambda: self.altron_policy.get().get("protected_ips", []),
         )
 
         log.info("[StartupTiming] Core modules initialized: %.3fs", time.perf_counter() - self._startup_t0)
