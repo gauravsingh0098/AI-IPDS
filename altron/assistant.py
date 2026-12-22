@@ -49,7 +49,7 @@ class AltronTaskAssistant:
                                   settings.get("ollama_model", "qwen2.5:3b"),
                                   settings.get("ollama_timeout_seconds", 45))
             result = client.chat_json(system, json.dumps({"operator_request": request[:1000]}))
-            classifier = getattr(self, "_last_classifier", "local_ollama")
+            classifier = "local_ollama"
         intent = str(result.get("intent", "capabilities")).strip()
         if intent not in self.INTENTS: intent = "capabilities"
         self._last_classifier = classifier
@@ -57,10 +57,10 @@ class AltronTaskAssistant:
 
     def handle(self, request, latest_incident=None):
         request = str(request or "").strip()[:1000]
-        if not request: raise ValueError("Enter a task for ALTRON.")
+        if not request: raise ValueError("Enter a task for ULTRON.")
         try:
             intent, argument, domain = self._classify(request)
-            classifier = "local_ollama"
+            classifier = getattr(self, "_last_classifier", "local_ollama")
         except Exception:
             # Deterministic safe fallback; unavailable model is disclosed.
             lower = request.lower()
