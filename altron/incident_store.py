@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 from threading import RLock
 from typing import Any
@@ -168,7 +169,8 @@ class IncidentStore:
                 current["status"] = status
             if decision is not None:
                 current["decision"] = str(decision)[:120]
-            updated_at = str(current.get("timestamp") or "")
+            updated_at = datetime.now(timezone.utc).isoformat()
+            current["updated_at"] = updated_at
             with self._conn:
                 self._conn.execute(
                     """UPDATE incidents
@@ -184,20 +186,33 @@ class IncidentStore:
     def add_investigation(self, incident_id: str, result: dict) -> int:
         if not isinstance(result, dict):
             raise ValueError("Investigation result must be an object.")
+        key = str(incident_id)[:80]
         with self._lock, self._conn:
+            row = self._conn.execute(
+                "SELECT payload_json, status FROM incidents WHERE id = ?", (key,)
+            ).fetchone()
+            if row is None:
+                raise KeyError("Unknown ULTRON incident.")
+            payload = json.loads(row["payload_json"])
+            if row["status"] == "open":
+                payload["status"] = "investigating"
+                updated_at = datetime.now(timezone.utc).isoformat()
+                payload["updated_at"] = updated_at
+                self._conn.execute(
+                    """UPDATE incidents
+                       SET status = 'investigating', updated_at = ?, payload_json = ?
+                       WHERE id = ?""",
+                    (updated_at, self._json(payload), key),
+                )
             cursor = self._conn.execute(
                 """INSERT INTO investigations (incident_id, created_at, result_json)
                    VALUES (?, ?, ?)""",
                 (
-                    str(incident_id)[:80],
-                    str(result.get("timestamp") or result.get("created_at") or ""),
+                    key,
+                    str(result.get("timestamp") or result.get("created_at")
+                        or datetime.now(timezone.utc).isoformat()),
                     self._json(result),
                 ),
-            )
-            self._conn.execute(
-                """UPDATE incidents SET status = 'investigating'
-                   WHERE id = ? AND status = 'open'""",
-                (str(incident_id)[:80],),
             )
             return int(cursor.lastrowid)
 
