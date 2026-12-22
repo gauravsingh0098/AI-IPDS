@@ -40,7 +40,7 @@ class AgentRuntimeTests(unittest.TestCase):
         self.assertEqual(result["result"]["confidence"], 88)
         self.assertEqual(result["result"]["steps"][0]["status"], "completed")
         self.assertEqual(len(model.calls), 2)
-        self.assertIn("read-only", result["safety"])
+        self.assertIn("no host or network response action", result["safety"])
 
     def test_agent_rejects_unknown_tools_and_extra_arguments(self):
         called = []
