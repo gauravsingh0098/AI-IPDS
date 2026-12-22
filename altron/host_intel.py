@@ -10,6 +10,7 @@ class HostTelemetryCollector:
 
     def __init__(self):
         self._previous_processes = None
+        self._previous_snapshot_complete = False
 
     @staticmethod
     def _process_map(snapshot):
@@ -32,11 +33,23 @@ class HostTelemetryCollector:
                     "new_processes": [], "ended_processes": [], "changed_processes": []}
         current_map = self._process_map(current)
         previous_map = self._previous_processes
+        previous_complete = self._previous_snapshot_complete
+        current_complete = not bool(current.get("truncated", True))
         self._previous_processes = current_map
+        self._previous_snapshot_complete = current_complete
         if previous_map is None:
-            return {**current, "delta_state": "baseline",
+            return {**current, "delta_state": "baseline" if current_complete else "incomplete_baseline",
                     "new_processes": [], "ended_processes": [], "changed_processes": [],
                     "delta_note": "First snapshot establishes an in-memory baseline; no historical changes are inferred."}
+        if not previous_complete or not current_complete:
+            return {
+                **current,
+                "delta_state": "incomplete",
+                "new_processes": [],
+                "ended_processes": [],
+                "changed_processes": [],
+                "delta_note": "At least one process snapshot was truncated or incomplete; changes are withheld to avoid false process-start/exit claims.",
+            }
         new_keys = current_map.keys() - previous_map.keys()
         ended_keys = previous_map.keys() - current_map.keys()
         shared = current_map.keys() & previous_map.keys()
