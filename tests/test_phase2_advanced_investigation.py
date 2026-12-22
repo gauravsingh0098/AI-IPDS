@@ -64,6 +64,7 @@ class PcapStreamTests(unittest.TestCase):
         result = inspector.summary()
         self.assertEqual(result["tcp_streams_seen"], 1)
         self.assertEqual(result["streams_rejected_by_limit"], 1)
+        self.assertEqual(result["streams_truncated_by_byte_or_segment_limit"], 1)
         self.assertFalse(result["raw_payloads_exposed"])
 
 
