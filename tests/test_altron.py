@@ -8,7 +8,7 @@ from altron.redteam import RedTeamScope, PassiveWebAssessment
 from altron.threat_intel import ThreatIntelStore
 from altron.protection import ProtectionPlanner
 from altron.assistant import AltronTaskAssistant
-from altron.llm import NvidiaNimClient
+from altron.llm import NvidiaNimClient, _redact_sensitive_context
 from sentinel_settings import SentinelSettings
 
 class AltronTests(unittest.TestCase):
@@ -56,6 +56,13 @@ class AltronTests(unittest.TestCase):
         proposal = ProtectionPlanner().propose("database", "Suspicious database activity")
         self.assertEqual(proposal.action, "DATABASE_READ_ONLY")
         self.assertTrue(proposal.approval_required)
+
+    def test_nvidia_prompt_redacts_credentials(self):
+        cleaned = _redact_sensitive_context("Authorization: Bearer abc123 password=secret token=xyz")
+        self.assertNotIn("abc123", cleaned)
+        self.assertNotIn("secret", cleaned)
+        self.assertNotIn("xyz", cleaned)
+        self.assertIn("[REDACTED]", cleaned)
 
     def test_nvidia_client_requires_environment_key(self):
         with patch.dict(os.environ, {}, clear=True):
