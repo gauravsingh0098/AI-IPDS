@@ -852,3 +852,32 @@ the application. ULTRON's intent allowlist and deterministic policy gates
 remain authoritative; model output cannot execute commands or approve
 high-impact actions. Requests sent to NVIDIA leave the local machine, so
 send only appropriately redacted, non-sensitive task context.
+
+
+## ULTRON NVIDIA NIM setup
+
+ULTRON supports NVIDIA NIM hosted inference through the OpenAI-compatible
+`https://integrate.api.nvidia.com/v1/chat/completions` endpoint. The default
+model is `nvidia/nemotron-3.5-lightning-30b-a3b`. NVIDIA model availability
+and access can change; select a currently enabled model in
+`config/sentinel_settings.json` using the `nvidia_model` setting.
+
+1. Create an API key at https://build.nvidia.com/settings.
+2. Set it in the same terminal used to launch IPDS; do not put it in source
+   code or the JSON settings file:
+
+   ```bash
+   read -rsp "NVIDIA API key: " NVIDIA_API_KEY
+   export NVIDIA_API_KEY
+   echo
+   python app.py
+   ```
+
+The `ai_provider` setting accepts `auto`, `nvidia`, or `ollama`.
+`auto` tries NVIDIA when `NVIDIA_API_KEY` is present and falls back to
+local Ollama if NVIDIA is unavailable. `ollama` keeps inference local.
+The API key is read from the process environment and is never persisted by
+the application. ULTRON's intent allowlist and deterministic policy gates
+remain authoritative; model output cannot execute commands or approve
+high-impact actions. Requests sent to NVIDIA leave the local machine, so
+send only appropriately redacted, non-sensitive task context.
