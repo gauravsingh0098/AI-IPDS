@@ -8,6 +8,7 @@ from threading import RLock
 from .incident_store import IncidentStore
 from .network_policy import is_protected_address
 from .correlation import CorrelationEngine
+from .correlation_store import CorrelationStore
 
 def utc():
     return datetime.now(timezone.utc).isoformat()
@@ -72,11 +73,23 @@ class AltronPolicy:
 class AltronBrain:
     def __init__(self, policy=None, audit_path="logs/altron_audit.jsonl",
                  incident_db_path="logs/ultron_incidents.sqlite3", incident_store=None,
-                 correlation_engine=None):
+                 correlation_engine=None, correlation_store=None,
+                 correlation_store_path=None):
         self.policy = policy or AltronPolicy()
         self.audit_path = Path(audit_path)
         self.store = incident_store or IncidentStore(incident_db_path)
-        self.correlator = correlation_engine or CorrelationEngine()
+        if correlation_engine is not None:
+            self.correlator = correlation_engine
+        else:
+            if correlation_store is None:
+                store_path = correlation_store_path
+                if store_path is None and str(incident_db_path) != ":memory:":
+                    store_path = str(Path(incident_db_path).expanduser().with_name(
+                        "ultron_correlation.sqlite3"
+                    ))
+                if store_path is not None:
+                    correlation_store = CorrelationStore(store_path)
+            self.correlator = CorrelationEngine(store=correlation_store)
         self._lock = RLock()
 
     def _audit(self, event):

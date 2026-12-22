@@ -1,16 +1,18 @@
 """Bounded, deterministic cross-alert correlation for ULTRON.
 
-Correlation is deliberately advisory: it enriches incident context but never
-authorizes a response. State is process-local and expires after a short window.
+Correlation is advisory only. Optional SQLite persistence lets the short
+correlation window survive application restarts without retaining raw payloads.
 """
 from __future__ import annotations
 
-import hashlib
 import ipaddress
+import sqlite3
 import time
 import uuid
 from collections import OrderedDict, deque
 from typing import Callable
+
+from .correlation_store import CorrelationStore
 
 
 class CorrelationEngine:
@@ -23,13 +25,16 @@ class CorrelationEngine:
         window_seconds: int = 600,
         max_sources: int = 2048,
         max_events_per_source: int = 100,
-        clock: Callable[[], float] = time.monotonic,
+        clock: Callable[[], float] = time.time,
+        store: CorrelationStore | None = None,
     ):
         self.window_seconds = max(30, min(3600, int(window_seconds)))
         self.max_sources = max(32, min(10000, int(max_sources)))
         self.max_events_per_source = max(10, min(1000, int(max_events_per_source)))
         self._clock = clock
+        self.store = store
         self._sources: OrderedDict[str, deque] = OrderedDict()
+        self._storage_degraded = False
 
     @staticmethod
     def _category(value: object, signature: object = "") -> str:
@@ -50,6 +55,28 @@ class CorrelationEngine:
         cleaned = "".join(ch if ch.isalnum() else "_" for ch in str(value or "unknown").lower())
         return cleaned.strip("_")[:48] or "unknown"
 
+    def _memory_record(self, source, category, event_id, signature, now):
+        bucket = self._sources.get(source)
+        if bucket is None:
+            bucket = deque()
+            self._sources[source] = bucket
+        self._sources.move_to_end(source)
+        cutoff = now - self.window_seconds
+        while bucket and bucket[0]["seen_at"] < cutoff:
+            bucket.popleft()
+        fingerprint = (category, signature)
+        if not any(item["fingerprint"] == fingerprint and now - item["seen_at"] < 30
+                   for item in bucket):
+            bucket.append({
+                "seen_at": now, "category": category, "event_id": event_id,
+                "signature": signature, "fingerprint": fingerprint,
+            })
+        while len(bucket) > self.max_events_per_source:
+            bucket.popleft()
+        while len(self._sources) > self.max_sources:
+            self._sources.popitem(last=False)
+        return list(bucket)
+
     def correlate(self, event: dict) -> dict | None:
         """Return a correlation summary when evidence crosses a defined rule."""
         if not isinstance(event, dict):
@@ -64,31 +91,18 @@ class CorrelationEngine:
         category = self._category(event.get("category"), event.get("signature"))
         event_id = str(event.get("id") or "")[:80]
         signature = str(event.get("signature") or event.get("msg") or "")[:160]
-        bucket = self._sources.get(source)
-        if bucket is None:
-            bucket = deque()
-            self._sources[source] = bucket
-        self._sources.move_to_end(source)
 
-        cutoff = now - self.window_seconds
-        while bucket and bucket[0]["seen_at"] < cutoff:
-            bucket.popleft()
-
-        fingerprint = (category, signature)
-        if not any(item["fingerprint"] == fingerprint and now - item["seen_at"] < 30
-                   for item in bucket):
-            bucket.append({
-                "seen_at": now,
-                "category": category,
-                "event_id": event_id,
-                "signature": signature,
-                "fingerprint": fingerprint,
-            })
-        while len(bucket) > self.max_events_per_source:
-            bucket.popleft()
-
-        while len(self._sources) > self.max_sources:
-            self._sources.popitem(last=False)
+        if self.store is not None and not self._storage_degraded:
+            try:
+                bucket = self.store.record_event(
+                    source, category, event_id, signature, now,
+                    self.window_seconds, self.max_sources, self.max_events_per_source,
+                )
+            except (OSError, sqlite3.Error):
+                self._storage_degraded = True
+                bucket = self._memory_record(source, category, event_id, signature, now)
+        else:
+            bucket = self._memory_record(source, category, event_id, signature, now)
 
         categories = sorted({item["category"] for item in bucket})
         category_set = set(categories)
@@ -123,19 +137,39 @@ class CorrelationEngine:
             "window_seconds": self.window_seconds,
             "score_bonus": bonus,
             "confidence": min(95, 55 + 8 * len(category_set) + 3 * max(0, len(bucket) - 2)),
-            "evidence_ids": [item["event_id"] for item in list(bucket)[-20:] if item["event_id"]],
+            "evidence_ids": [item["event_id"] for item in bucket[-20:] if item["event_id"]],
             "rationale": rationale,
             "authority": "advisory_only",
         }
 
     def clear(self) -> None:
         self._sources.clear()
+        if self.store is not None:
+            self.store.clear()
+        self._storage_degraded = False
 
     def status(self) -> dict:
+        now = self._clock()
+        if self.store is not None and not self._storage_degraded:
+            try:
+                counts = self.store.status(now, self.window_seconds)
+                tracked_sources = counts["tracked_sources"]
+                tracked_events = counts["tracked_events"]
+                state = "persistent"
+            except (OSError, sqlite3.Error):
+                self._storage_degraded = True
+                tracked_sources = len(self._sources)
+                tracked_events = sum(len(bucket) for bucket in self._sources.values())
+                state = "persistent_degraded"
+        else:
+            tracked_sources = len(self._sources)
+            tracked_events = sum(len(bucket) for bucket in self._sources.values())
+            state = "persistent_degraded" if self.store is not None else "process_local"
         return {
             "window_seconds": self.window_seconds,
-            "tracked_sources": len(self._sources),
+            "tracked_sources": tracked_sources,
+            "tracked_events": tracked_events,
             "max_sources": self.max_sources,
             "max_events_per_source": self.max_events_per_source,
-            "state": "process_local",
+            "state": state,
         }
