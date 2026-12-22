@@ -19,7 +19,7 @@ DEFAULTS = {
     "ollama_model": "qwen2.5:3b",
     "ollama_timeout_seconds": 45,
     "ai_provider": "auto",
-    "nvidia_model": "nvidia/nemotron-3-nano-30b-a3b",
+    "nvidia_model": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "nvidia_timeout_seconds": 45,
     "suricata_enabled": False,
     "suricata_eve_path": "/var/log/suricata/eve.json",
