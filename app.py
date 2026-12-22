@@ -39,7 +39,6 @@ import platform
 import re
 import sqlite3
 import struct
-import subprocess
 import sys
 import time
 from collections import Counter, defaultdict, deque
