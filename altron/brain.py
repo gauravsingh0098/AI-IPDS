@@ -6,6 +6,7 @@ from pathlib import Path
 from threading import RLock
 
 from .incident_store import IncidentStore
+from .network_policy import is_protected_address
 
 def utc():
     return datetime.now(timezone.utc).isoformat()
@@ -59,22 +60,7 @@ class AltronPolicy:
 
     def is_protected_ip(self, value):
         """Return True for protected or invalid addresses (fail closed)."""
-        try:
-            address = ipaddress.ip_address(str(value).strip())
-        except ValueError:
-            return True
-        addresses = [address]
-        if getattr(address, "ipv4_mapped", None) is not None:
-            addresses.append(address.ipv4_mapped)
-        for network_text in self.get().get("protected_ips", []):
-            try:
-                network = ipaddress.ip_network(network_text, strict=False)
-                if any(candidate.version == network.version and candidate in network for candidate in addresses):
-                    return True
-            except ValueError:
-                # Invalid persisted policy entries never broaden blocking rights.
-                continue
-        return False
+        return is_protected_address(value, self.get().get("protected_ips", []))
 
     def save(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
