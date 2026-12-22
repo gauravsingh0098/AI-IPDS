@@ -125,7 +125,7 @@ class HostTelemetryCollector:
             "collected_at": datetime.now(timezone.utc).isoformat(),
             "total_processes": total,
             "returned_processes": len(processes),
-            "truncated": total is not None and total > len(processes),
+            "truncated": total is None or total > len(processes),
             "inaccessible_processes": inaccessible,
             "processes": processes,
             "memory": memory_summary,
