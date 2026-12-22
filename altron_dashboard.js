@@ -45,7 +45,7 @@
  window.altronHoneypot=on=>send({action:on?"honeypot_start":"honeypot_stop"});
  window.altronInvestigateLatest=()=>send({action:"investigate_latest"});
  window.ingestAltronTaskResult=result=>{const host=$("altron-task-result");if(host)host.textContent=JSON.stringify(result,null,2);};
- window.altronSubmitTask=()=>{const field=$("altron-task-input");if(!field||!field.value.trim())return;const host=$("altron-task-result");if(host)host.textContent="ULTRON is processing the request using its local model and validated tools…";send({action:"task",request:field.value.trim()});};
+ window.altronSubmitTask=()=>{const field=$("altron-task-input");if(!field||!field.value.trim())return;const host=$("altron-task-result");if(host)host.textContent="ULTRON is processing the request using the configured AI provider and validated tools…";send({action:"task",request:field.value.trim()});};
  window.altronOpenDocs=()=>{if(!enabled)return;const docs=$("tab-docs"),altron=$("tab-altron");if(docs&&altron){altron.style.display="none";docs.style.display="block";}};
  const originalShowTab=window.showTab;
  if(typeof originalShowTab==="function")window.showTab=function(tab){if(enabled){const docs=$("tab-docs"),altron=$("tab-altron");if(docs)docs.style.display="none";if(altron)altron.style.display="block";return;}if(tabs.includes(tab))lastSimpleTab=tab;originalShowTab(tab);};
