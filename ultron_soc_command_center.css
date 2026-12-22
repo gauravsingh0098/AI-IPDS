@@ -85,3 +85,43 @@
 #tab-altron #ultron-soc-root .soc-docs-slot{margin-top:16px}
 #tab-altron #ultron-soc-root .soc-docs-slot>.altron-panel{border:1px solid var(--u-line);border-radius:12px;background:var(--u-panel);padding:14px}
 #tab-altron #ultron-soc-root .soc-docs-slot>.altron-panel .altron-panel-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--u-line);padding-bottom:8px;margin-bottom:10px}
+
+/* Compact layout pass: remove excess whitespace without changing the SOC hierarchy. */
+#tab-altron #ultron-soc-root{padding:8px 12px 12px}
+#tab-altron #ultron-soc-root .soc-topbar{min-height:48px;padding:6px 10px;gap:9px;margin-bottom:9px}
+#tab-altron #ultron-soc-root .soc-nav button{padding:8px 9px}
+#tab-altron #ultron-soc-root .soc-main{gap:10px}
+#tab-altron #ultron-soc-root .soc-left,
+#tab-altron #ultron-soc-root .soc-right{min-height:0}
+#tab-altron #ultron-soc-root .soc-center{min-height:480px}
+#tab-altron #ultron-soc-root .soc-panel-head{padding:9px 11px}
+#tab-altron #ultron-soc-root .soc-filter-row{padding:7px 9px;gap:5px}
+#tab-altron #ultron-soc-root #altron-incident-list{max-height:390px;gap:7px;padding:8px}
+#tab-altron #ultron-soc-root .soc-core-image{height:340px}
+#tab-altron #ultron-soc-root .soc-core-caption{margin-top:3px}
+#tab-altron #ultron-soc-root .soc-core-readout{margin-top:8px;gap:10px}
+#tab-altron #ultron-soc-root .soc-right .soc-panel-body{padding:9px}
+#tab-altron #ultron-soc-root .soc-right .altron-command-bottom{padding:8px}
+#tab-altron #ultron-soc-root .soc-right .altron-panel{margin-bottom:8px}
+#tab-altron #ultron-soc-root .soc-quick-prompts{gap:5px;margin:6px 0}
+#tab-altron #ultron-soc-root .soc-bottom{gap:10px;margin-top:10px}
+#tab-altron #ultron-soc-root .soc-bottom .soc-panel{min-height:120px}
+#tab-altron #ultron-soc-root .soc-mitre-grid{padding:9px;gap:5px}
+#tab-altron #ultron-soc-root .soc-timeline{padding:9px}
+#tab-altron #ultron-soc-root .soc-telemetry{padding:9px}
+#tab-altron #ultron-soc-root .soc-footer-actions{padding:0 9px 9px}
+#tab-altron #ultron-soc-root .soc-docs-slot{margin-top:10px}
+#tab-altron #ultron-soc-root .soc-docs-slot>.altron-panel{padding:10px}
+#tab-altron #ultron-soc-root .altron-incident[hidden]{display:none!important}
+@media(max-width:1180px){
+ #tab-altron #ultron-soc-root .soc-main{gap:9px}
+ #tab-altron #ultron-soc-root .soc-center{min-height:430px}
+ #tab-altron #ultron-soc-root .soc-bottom{gap:9px}
+}
+@media(max-width:760px){
+ #tab-altron #ultron-soc-root{padding:6px}
+ #tab-altron #ultron-soc-root .soc-main{gap:8px}
+ #tab-altron #ultron-soc-root .soc-center{min-height:370px}
+ #tab-altron #ultron-soc-root .soc-core-image{height:260px}
+ #tab-altron #ultron-soc-root .soc-bottom{gap:8px}
+}
