@@ -37,7 +37,7 @@ class AltronTaskAssistant:
         if provider in ("auto", "nvidia"):
             try:
                 result = NvidiaNimClient(
-                    settings.get("nvidia_model", "nvidia/nemotron-3-nano-30b-a3b"),
+                    settings.get("nvidia_model", "nvidia/nemotron-3.5-lightning-30b-a3b"),
                     settings.get("nvidia_timeout_seconds", 45),
                 ).chat_json(system, json.dumps({"operator_request": request[:1000]}))
                 classifier = "nvidia_nim"
