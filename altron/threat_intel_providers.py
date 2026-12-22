@@ -39,7 +39,7 @@ class VirusTotalProvider:
     @staticmethod
     def _normalize(value):
         raw = str(value or "").strip()
-        if raw.startswith(("http://", "https://")):
+        if raw.lower().startswith(("http://", "https://")):
             parsed = urlsplit(raw)
             if parsed.scheme.lower() not in {"http", "https"} or not parsed.hostname:
                 raise ValueError("Only valid HTTP or HTTPS URLs can be looked up.")
@@ -51,7 +51,7 @@ class VirusTotalProvider:
                 host = address.compressed
             except ValueError:
                 address = None
-                host = host_raw.encode("idna").decode("ascii").lower()
+                host, _host_kind = normalize_indicator(host_raw, "domain")
             if address is not None and not address.is_global:
                 raise ValueError("Private and non-global URL hosts are not sent to external providers.")
             if host in {"localhost"} or host.endswith((".local", ".internal")):
