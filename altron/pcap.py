@@ -75,6 +75,7 @@ class PcapAnalyzer:
         packet_count = 0
         truncated = False
 
+        before = path.stat()
         try:
             reader = PcapReader(str(path))
         except Exception:
@@ -142,6 +143,12 @@ class PcapAnalyzer:
         except (OSError, ValueError):
             raise ValueError("Capture could not be read safely.") from None
 
+        digest = self._sha256(path)
+        after = path.stat()
+        if (before.st_size, before.st_mtime_ns, before.st_ino) != (
+            after.st_size, after.st_mtime_ns, after.st_ino
+        ) or after.st_size != file_size:
+            raise ValueError("Capture changed while it was being analyzed.")
         top_flows = [
             {"source_ip": key[0], "destination_ip": key[1], "protocol": key[2],
              "source_port": key[3], "destination_port": key[4], "packets": count}
@@ -154,7 +161,7 @@ class PcapAnalyzer:
         return {
             "schema_version": 1,
             "capture": str(relative),
-            "sha256": self._sha256(path),
+            "sha256": digest,
             "file_size_bytes": file_size,
             "packet_count": packet_count,
             "truncated": truncated,
