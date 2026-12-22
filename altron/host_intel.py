@@ -6,7 +6,54 @@ from datetime import datetime, timezone
 
 
 class HostTelemetryCollector:
-    """Collect a minimal process and resource snapshot; never changes host state."""
+    """Collect minimal process snapshots and in-memory process change deltas."""
+
+    def __init__(self):
+        self._previous_processes = None
+
+    @staticmethod
+    def _process_map(snapshot):
+        items = snapshot.get("processes", []) if isinstance(snapshot, dict) else []
+        return {
+            (int(item.get("pid", 0)), item.get("created_at")): {
+                "pid": int(item.get("pid", 0)),
+                "name": str(item.get("name", "unknown"))[:120],
+                "status": str(item.get("status", "unknown"))[:32],
+                "created_at": item.get("created_at"),
+            }
+            for item in items if isinstance(item, dict) and item.get("pid")
+        }
+
+    def collect_process_delta(self, limit=100):
+        """Compare a bounded process snapshot with the previous in-memory snapshot."""
+        current = self.collect_snapshot(limit=limit)
+        if not current.get("available"):
+            return {**current, "delta_state": "unavailable",
+                    "new_processes": [], "ended_processes": [], "changed_processes": []}
+        current_map = self._process_map(current)
+        previous_map = self._previous_processes
+        self._previous_processes = current_map
+        if previous_map is None:
+            return {**current, "delta_state": "baseline",
+                    "new_processes": [], "ended_processes": [], "changed_processes": [],
+                    "delta_note": "First snapshot establishes an in-memory baseline; no historical changes are inferred."}
+        new_keys = current_map.keys() - previous_map.keys()
+        ended_keys = previous_map.keys() - current_map.keys()
+        shared = current_map.keys() & previous_map.keys()
+        changed = [
+            {"pid": key[0], "name": current_map[key]["name"],
+             "previous_status": previous_map[key]["status"],
+             "current_status": current_map[key]["status"]}
+            for key in shared if current_map[key]["status"] != previous_map[key]["status"]
+        ]
+        return {
+            **current,
+            "delta_state": "compared",
+            "new_processes": [current_map[key] for key in sorted(new_keys)][:100],
+            "ended_processes": [previous_map[key] for key in sorted(ended_keys)][:100],
+            "changed_processes": changed[:100],
+            "delta_note": "Deltas compare only the last two in-memory snapshots and are lost when the application restarts.",
+        }
 
     def collect_snapshot(self, limit=100):
         try:
