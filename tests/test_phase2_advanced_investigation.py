@@ -75,7 +75,7 @@ class HostProcessDeltaTests(unittest.TestCase):
                 {"pid": 10, "name": "alpha", "status": "running", "created_at": "t1"},
                 {"pid": 20, "name": "beta", "status": "sleeping", "created_at": "t2"},
             ]},
-            {"available": True, "processes": [
+            {"available": True, "truncated": False, "processes": [
                 {"pid": 10, "name": "alpha", "status": "sleeping", "created_at": "t1"},
                 {"pid": 30, "name": "gamma", "status": "running", "created_at": "t3"},
             ]},
