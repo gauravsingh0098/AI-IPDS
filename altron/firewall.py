@@ -139,14 +139,16 @@ class IPBlocker:
                 )
                 if current.returncode == 1:
                     with cls._lock:
-                    cls._owned_rules.pop(ip, None)
-                return True
+                        cls._owned_rules.pop(ip, None)
+                    return True
                 if current.returncode != 0:
                     return False
                 subprocess.run(
                     ["netsh", "advfirewall", "firewall", "delete", "rule", f"name={name}"],
                     check=True, capture_output=True, creationflags=0x08000000,
                 )
+                with cls._lock:
+                    cls._owned_rules.pop(ip, None)
                 return True
             except (OSError, subprocess.SubprocessError, ValueError) as exc:
                 log.error("Windows firewall unblock failed for %s: %s", ip, exc)
