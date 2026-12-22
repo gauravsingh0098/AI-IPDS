@@ -30,16 +30,18 @@ class IPBlocker:
 
     @classmethod
     def _linux_rules(cls, ip: str):
+        address = ipaddress.ip_address(ip)
+        binary = "ip6tables" if address.version == 6 else "iptables"
         return (
             (
-                ["iptables", "-C", "INPUT", "-s", ip, "-j", "DROP"],
-                ["iptables", "-I", "INPUT", "1", "-s", ip, "-j", "DROP"],
-                ["iptables", "-D", "INPUT", "-s", ip, "-j", "DROP"],
+                [binary, "-C", "INPUT", "-s", ip, "-j", "DROP"],
+                [binary, "-I", "INPUT", "1", "-s", ip, "-j", "DROP"],
+                [binary, "-D", "INPUT", "-s", ip, "-j", "DROP"],
             ),
             (
-                ["iptables", "-C", "OUTPUT", "-d", ip, "-j", "DROP"],
-                ["iptables", "-I", "OUTPUT", "1", "-d", ip, "-j", "DROP"],
-                ["iptables", "-D", "OUTPUT", "-d", ip, "-j", "DROP"],
+                [binary, "-C", "OUTPUT", "-d", ip, "-j", "DROP"],
+                [binary, "-I", "OUTPUT", "1", "-d", ip, "-j", "DROP"],
+                [binary, "-D", "OUTPUT", "-d", ip, "-j", "DROP"],
             ),
         )
 
