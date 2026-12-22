@@ -10,9 +10,9 @@ import urllib.request
 
 def _redact_sensitive_context(value: str) -> str:
     text = str(value or "")[:3000]
-    text = re.sub(r"(?i)(authorization\\s*:\\s*(?:basic|bearer)\\s+)[^\\s,;]+", r"\\1[REDACTED]", text)
-    text = re.sub(r"(?i)(cookie|set-cookie)\\s*:\\s*[^\\r\\n]+", r"\\1: [REDACTED]", text)
-    text = re.sub(r"(?i)(password|passwd|pwd|token|api[_-]?key|secret)\\s*[=:]\\s*[^&\\s,;]+", r"\\1=[REDACTED]", text)
+    text = re.sub(r"(?i)(authorization\s*:\s*(?:basic|bearer)\s+)[^\s,;]+", r"\1[REDACTED]", text)
+    text = re.sub(r"(?i)(cookie|set-cookie)\s*:\s*[^\r\n]+", r"\1: [REDACTED]", text)
+    text = re.sub(r"(?i)(password|passwd|pwd|token|api[_-]?key|secret)\s*[=:]\s*[^&\s,;]+", r"\1=[REDACTED]", text)
     return text
 
 class NvidiaNimClient:
