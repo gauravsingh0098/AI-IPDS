@@ -1481,7 +1481,7 @@ class IPDSWindow(QMainWindow):
             self.metrics.on_alert(a, src_ip=p.get("src",""))
             self.db.save_alert(p, a)
 
-            # ALTRON receives the same real detection event as a structured incident.
+            # ULTRON receives the same real detection event as a structured incident.
             try:
                 incident = self.altron_brain.ingest_incident({
                     "source_ip": p.get("src", ""), "severity": a.get("sev", "INFO"),
@@ -1494,7 +1494,7 @@ class IPDSWindow(QMainWindow):
                     if len(self._altron_pending_incidents) > 100:
                         self._altron_pending_incidents = self._altron_pending_incidents[-100:]
 
-                # First live ALTRON response adapter: reversible, five-minute
+                # First live ULTRON response adapter: reversible, five-minute
                 # temporary blocking only. It is opt-in and policy-gated.
                 altron_policy = self.altron_policy.get()
                 plan = self.altron_brain.plan_response(incident)
@@ -1506,20 +1506,20 @@ class IPDSWindow(QMainWindow):
                     if source_ip != "unknown" and not self.response.is_blocked(source_ip):
                         self.response.respond(
                             source_ip, "TEMP_BLOCK",
-                            "ALTRON policy: " + incident["signature"][:180],
+                            "ULTRON policy: " + incident["signature"][:180],
                             duration_seconds=300,
                         )
                         engine_state = self.response.is_blocked(source_ip)
                         self.altron_brain.record_action(
                             incident["id"], "TEMP_BLOCK",
                             "registered" if engine_state else "not_registered",
-                            actor="ALTRON",
+                            actor="ULTRON",
                             details={"response_engine_state": engine_state,
                                      "firewall_rule_verification": "not_independently_available",
                                      "duration_seconds": 300},
                         )
             except Exception as exc:
-                log.error("[ALTRON] Incident intake failed: %s", exc)
+                log.error("[ULTRON] Incident intake failed: %s", exc)
 
             # Queue local Ollama investigation without blocking packet capture/UI.
             try:
@@ -2028,7 +2028,7 @@ class IPDSWindow(QMainWindow):
             payload = json.dumps(status, ensure_ascii=True)
             self._js("if(window.ingestAltronStatus)window.ingestAltronStatus(" + payload + ");")
         except Exception as exc:
-            log.error("[ALTRON] Status update failed: %s", exc)
+            log.error("[ULTRON] Status update failed: %s", exc)
 
     def _handle_altron_command(self, value):
         if not value:
@@ -2039,20 +2039,20 @@ class IPDSWindow(QMainWindow):
             action = command.get("action")
             if action == "set_enabled" and isinstance(command.get("enabled"), bool):
                 enabled = command["enabled"]
-                # ALTRON mode is independent of Sentinel AI preferences.
-                # Disabling ALTRON must not disable normal Sentinel/IPDS analysis.
+                # ULTRON mode is independent of Sentinel AI preferences.
+                # Disabling ULTRON must not disable normal Sentinel/IPDS analysis.
                 self.altron_policy.update({"enabled": enabled})
                 if not enabled:
                     self.altron_honeypot.stop()
-                log.warning("[ALTRON] Defence layer %s", "enabled" if enabled else "disabled")
+                log.warning("[ULTRON] Defence layer %s", "enabled" if enabled else "disabled")
             elif action == "set_automation":
                 self.altron_policy.update({"automation_level": command.get("level")})
             elif action == "honeypot_start":
                 policy = self.altron_policy.get()
                 if not policy["enabled"]:
-                    raise ValueError("Enable ALTRON before starting honey ports.")
+                    raise ValueError("Enable ULTRON before starting honey ports.")
                 result = self.altron_honeypot.start(policy["honeypot_ports"])
-                log.warning("[ALTRON] Honeypot start result: %s", result)
+                log.warning("[ULTRON] Honeypot start result: %s", result)
             elif action == "honeypot_stop":
                 self.altron_honeypot.stop()
             elif action == "investigate_latest":
@@ -2063,28 +2063,28 @@ class IPDSWindow(QMainWindow):
                 self._js("if(window.ingestAltronInvestigation)window.ingestAltronInvestigation(" + payload + ");")
             elif action == "task":
                 if not self.altron_policy.get()["enabled"]:
-                    raise ValueError("Enable ALTRON before submitting brain tasks.")
+                    raise ValueError("Enable ULTRON before submitting brain tasks.")
                 request = str(command.get("request", ""))[:1000]
                 latest = self._altron_latest_incident
                 with self._altron_task_lock:
                     if self._altron_task_running:
-                        raise ValueError("ALTRON is already processing a task.")
+                        raise ValueError("ULTRON is already processing a task.")
                     self._altron_task_running = True
                 def run_altron_task():
                     try:
                         result = self.altron_assistant.handle(request, latest)
                     except Exception as exc:
-                        result = {"assistant": "ALTRON", "status": "error", "error": str(exc)[:400]}
+                        result = {"assistant": "ULTRON", "status": "error", "error": str(exc)[:400]}
                     finally:
                         with self._altron_task_lock:
                             self._altron_task_running = False
                     self._altron_task_signals.result.emit(result)
-                Thread(target=run_altron_task, name="ALTRON-Task", daemon=True).start()
+                Thread(target=run_altron_task, name="ULTRON-Task", daemon=True).start()
             else:
-                raise ValueError("Unsupported ALTRON command.")
+                raise ValueError("Unsupported ULTRON command.")
             self._push_altron_status()
         except (ValueError, TypeError, OSError, KeyError) as exc:
-            log.warning("[ALTRON] Command rejected: %s", exc)
+            log.warning("[ULTRON] Command rejected: %s", exc)
             message = json.dumps(str(exc), ensure_ascii=True)
             self._js("if(window.toast)window.toast(" + message + ",'warn');")
             self._push_altron_status()
@@ -2097,7 +2097,7 @@ class IPDSWindow(QMainWindow):
             with open("logs/altron_tasks.jsonl", "a", encoding="utf-8") as fh:
                 fh.write(json.dumps(result, ensure_ascii=True) + "\n")
         except (OSError, TypeError, ValueError) as exc:
-            log.error("[ALTRON] Task result handling failed: %s", exc)
+            log.error("[ULTRON] Task result handling failed: %s", exc)
 
     def _handle_sentinel_settings(self, val):
         if not val:
