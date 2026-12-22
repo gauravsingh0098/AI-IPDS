@@ -99,6 +99,7 @@
       '      </div>',
       '    </article>',
       '  </section>',
+      '  <section id="soc-docs-slot" class="soc-docs-slot" aria-label="SOC operations documentation"></section>',
       '</main>'
     ].join("");
   }
@@ -193,6 +194,7 @@
     const metrics = legacy.querySelector(".altron-metrics");
     const brainPanel = legacy.querySelector(".altron-command-bottom > .altron-panel");
     const sideStack = legacy.querySelector(".altron-side-stack");
+    const docsPanel = legacy.querySelector("article.altron-panel[style*='margin-top']");
 
     moveExistingNode("altron-incident-list", byId("soc-incident-slot"));
 
@@ -212,6 +214,7 @@
       byId("soc-brain-controls").appendChild(brainPanel);
     }
     if (sideStack) byId("soc-side-controls").appendChild(sideStack);
+    if (docsPanel) byId("soc-docs-slot").appendChild(docsPanel);
 
     legacy.remove();
 
