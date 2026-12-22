@@ -18,6 +18,9 @@ DEFAULTS = {
     "ollama_base_url": "http://127.0.0.1:11434",
     "ollama_model": "qwen2.5:3b",
     "ollama_timeout_seconds": 45,
+    "ai_provider": "auto",
+    "nvidia_model": "nvidia/nemotron-3-nano-30b-a3b",
+    "nvidia_timeout_seconds": 45,
     "suricata_enabled": False,
     "suricata_eve_path": "/var/log/suricata/eve.json",
     "agents": {
@@ -72,6 +75,14 @@ class SentinelSettings:
         value = incoming.get("ollama_model")
         if isinstance(value, str) and value.strip():
             self._settings["ollama_model"] = value.strip()[:128]
+        if incoming.get("ai_provider") in ("auto", "ollama", "nvidia"):
+            self._settings["ai_provider"] = incoming["ai_provider"]
+        value = incoming.get("nvidia_model")
+        if isinstance(value, str) and value.strip():
+            self._settings["nvidia_model"] = value.strip()[:128]
+        timeout = incoming.get("nvidia_timeout_seconds")
+        if isinstance(timeout, int) and not isinstance(timeout, bool):
+            self._settings["nvidia_timeout_seconds"] = max(5, min(180, timeout))
         eve_path = incoming.get("suricata_eve_path")
         if isinstance(eve_path, str) and eve_path.strip():
             self._settings["suricata_eve_path"] = eve_path.strip()[:512]
