@@ -83,7 +83,18 @@ class AltronTaskAssistant:
             elif "host snapshot" in lower or "process inventory" in lower or "process list" in lower:
                 intent, argument, domain = "host_snapshot", "", ""
             elif "live threat" in lower or "virustotal" in lower:
-                intent, argument, domain = "threat_lookup_live", "", ""
+                intent, domain = "threat_lookup_live", ""
+                url_match = re.search(r"https?://[^\s]+", request, re.I)
+                if url_match:
+                    argument = url_match.group(0)
+                else:
+                    argument = ""
+                    for token in re.findall(r"[A-Za-z0-9._:-]+", request):
+                        try:
+                            argument, _kind = normalize_indicator(token)
+                            break
+                        except ValueError:
+                            continue
             elif "timeline" in lower or "jsonl timeline" in lower:
                 intent, domain = "forensic_timeline", ""
                 match = re.search(r"([A-Za-z0-9_./-]+\.(?:jsonl|ndjson|log|txt))", request, re.I)
