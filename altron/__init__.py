@@ -6,5 +6,8 @@ from .incident_store import IncidentStore
 from .correlation import CorrelationEngine
 from .correlation_store import CorrelationStore
 from .network_policy import is_protected_address
+from .pcap import PcapAnalyzer
+from .host_intel import HostTelemetryCollector
+from .threat_intel_providers import VirusTotalProvider
 
-__all__ = ["AltronBrain", "AltronPolicy", "EvidenceVault", "HoneyPortManager", "IncidentStore", "CorrelationEngine", "CorrelationStore", "is_protected_address"]
+__all__ = ["AltronBrain", "AltronPolicy", "EvidenceVault", "HoneyPortManager", "IncidentStore", "CorrelationEngine", "CorrelationStore", "is_protected_address", "PcapAnalyzer", "HostTelemetryCollector", "VirusTotalProvider"]
