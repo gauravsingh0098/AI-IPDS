@@ -45,17 +45,23 @@ class VirusTotalProvider:
                 raise ValueError("Only valid HTTP or HTTPS URLs can be looked up.")
             if parsed.username or parsed.password:
                 raise ValueError("URLs containing embedded credentials are rejected.")
-            host = parsed.hostname.encode("idna").decode("ascii").lower()
+            host_raw = parsed.hostname
             try:
-                address = ipaddress.ip_address(host)
+                address = ipaddress.ip_address(host_raw)
+                host = address.compressed
             except ValueError:
                 address = None
+                host = host_raw.encode("idna").decode("ascii").lower()
             if address is not None and not address.is_global:
                 raise ValueError("Private and non-global URL hosts are not sent to external providers.")
             if host in {"localhost"} or host.endswith((".local", ".internal")):
                 raise ValueError("Local hostnames are not sent to external providers.")
-            port = parsed.port
-            netloc = host + ((":" + str(port)) if port else "")
+            try:
+                port = parsed.port
+            except ValueError:
+                raise ValueError("URL port is invalid.") from None
+            authority = "[" + host + "]" if address is not None and address.version == 6 else host
+            netloc = authority + ((":" + str(port)) if port else "")
             canonical = urlunsplit((parsed.scheme.lower(), netloc, parsed.path or "/", parsed.query, ""))
             if len(canonical) > 2048:
                 raise ValueError("URL indicator is too long.")
@@ -79,6 +85,8 @@ class VirusTotalProvider:
         api_key = self._api_key or os.environ.get("VIRUSTOTAL_API_KEY", "").strip()
         if not api_key:
             raise RuntimeError("Live threat intelligence is disabled: VIRUSTOTAL_API_KEY is not configured.")
+        if len(api_key) > 512 or any(ch.isspace() for ch in api_key):
+            raise RuntimeError("VIRUSTOTAL_API_KEY has an invalid format.")
         cache_key = hashlib.sha256((kind + "\0" + indicator).encode("utf-8")).hexdigest()
         now = self._clock()
         with self._lock:
@@ -115,7 +123,10 @@ class VirusTotalProvider:
         except (UnicodeError, ValueError, TypeError):
             raise RuntimeError("Threat-intelligence provider returned an invalid response.") from None
 
-        attributes = payload.get("data", {}).get("attributes", {}) if isinstance(payload, dict) else {}
+        data = payload.get("data", {}) if isinstance(payload, dict) else {}
+        attributes = data.get("attributes", {}) if isinstance(data, dict) else {}
+        if not isinstance(attributes, dict):
+            attributes = {}
         stats = attributes.get("last_analysis_stats", {})
         if not isinstance(stats, dict):
             stats = {}
@@ -134,13 +145,17 @@ class VirusTotalProvider:
         else:
             verdict = "unknown"
 
+        try:
+            provider_reputation = max(-100000, min(100000, int(attributes.get("reputation", 0) or 0)))
+        except (TypeError, ValueError, OverflowError):
+            provider_reputation = 0
         result = {
             "provider": "virustotal",
             "indicator": display,
             "kind": kind,
             "reputation": verdict,
             "analysis_stats": counts,
-            "provider_reputation": int(attributes.get("reputation", 0) or 0),
+            "provider_reputation": provider_reputation,
             "retrieved_at": datetime.now(timezone.utc).isoformat(),
             "cache": "miss",
             "interpretation": "Provider detections are third-party signals, not proof of compromise or safety.",
