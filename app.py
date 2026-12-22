@@ -57,6 +57,7 @@ from altron.redteam import RedTeamScope, PassiveWebAssessment
 from altron.threat_intel import ThreatIntelStore
 from altron.assistant import AltronTaskAssistant
 from altron.network_policy import is_protected_address
+from altron.firewall import IPBlocker
 
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -671,66 +672,7 @@ class RateLimiter:
                 del self._b[ip]
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-#  IP BLOCKER — Windows Firewall / Linux iptables
-# ══════════════════════════════════════════════════════════════════════════════
-class IPBlocker:
-    """Firewall integration: Windows netsh / Linux iptables.
-
-    Merged improvement from legacy main.py:
-      - Linux now blocks both INPUT *and* OUTPUT (bidirectional) so spoofed
-        reply traffic from a blocked host is also dropped at the kernel.
-      - Windows behaviour is unchanged (netsh INPUT rule is sufficient there).
-    """
-    OS = platform.system()
-
-    @classmethod
-    def _valid(cls, ip: str) -> bool:
-        try:
-            ipaddress.ip_address(ip)
-            return True
-        except ValueError:
-            log.error(f"Invalid IP rejected: {ip!r}")
-            return False
-
-    @classmethod
-    def block(cls, ip: str):
-        if not cls._valid(ip): return
-        try:
-            if cls.OS == "Windows":
-                subprocess.run(
-                    ["netsh","advfirewall","firewall","add","rule",
-                     f"name=IPDS_BLOCK_{ip}","dir=in","action=block",f"remoteip={ip}"],
-                    check=True, capture_output=True, creationflags=0x08000000)
-            elif cls.OS == "Linux":
-                # Block inbound traffic from this IP
-                subprocess.run(["iptables","-I","INPUT","1","-s",ip,"-j","DROP"],
-                               check=True, capture_output=True)
-                # Also block outbound traffic to this IP (bidirectional)
-                subprocess.run(["iptables","-I","OUTPUT","1","-d",ip,"-j","DROP"],
-                               capture_output=True)
-            log.info(f"[FIREWALL] Blocked {ip}")
-        except Exception as e:
-            log.error(f"Block failed {ip}: {e}")
-
-    @classmethod
-    def unblock(cls, ip: str):
-        if not cls._valid(ip): return
-        try:
-            if cls.OS == "Windows":
-                subprocess.run(
-                    ["netsh","advfirewall","firewall","delete","rule",
-                     f"name=IPDS_BLOCK_{ip}"],
-                    capture_output=True, creationflags=0x08000000)
-            elif cls.OS == "Linux":
-                subprocess.run(["iptables","-D","INPUT","-s",ip,"-j","DROP"],
-                               capture_output=True)
-                subprocess.run(["iptables","-D","OUTPUT","-d",ip,"-j","DROP"],
-                               capture_output=True)
-            log.info(f"[FIREWALL] Unblocked {ip}")
-        except Exception as e:
-            log.error(f"Unblock failed {ip}: {e}")
-
+# Firewall command execution is isolated in altron.firewall.IPBlocker.
 
 # ══════════════════════════════════════════════════════════════════════════════
 #  RESPONSE ENGINE — strike system + temp/perm blocks + whitelist
@@ -786,9 +728,10 @@ class ResponseEngine:
             return self._block(ip, reason, permanent=True)
 
     def manual_unblock(self, ip: str):
-        if not IPBlocker._valid(ip): return
+        if not IPBlocker._valid(ip):
+            return False
         with self._lock:
-            self._unblock(ip)
+            return self._unblock(ip)
 
     def whitelist_add(self, cidr: str):
         try:
@@ -814,9 +757,18 @@ class ResponseEngine:
             return False
         if ip in self._blocked:
             return False
+        # Do not record an IP as blocked unless the OS adapter confirms that
+        # the required firewall rules exist.
+        if not IPBlocker.block(ip):
+            log.error("[FIREWALL] Block was not applied; state remains unchanged for %s", ip)
+            return False
+        try:
+            self._db.block(ip, reason, "PERM" if permanent else "TEMP")
+        except Exception:
+            IPBlocker.unblock(ip)
+            log.exception("[FIREWALL] Database registration failed; rolled back block for %s", ip)
+            return False
         self._blocked.add(ip)
-        self._db.block(ip, reason, "PERM" if permanent else "TEMP")
-        IPBlocker.block(ip)
         # ── EVE: block event ──────────────────────────────────────────────────
         eve_log.log_block(ip, reason, permanent)
         log.warning(f"[{'PERM' if permanent else 'TEMP'} BLOCK] {ip} — {reason}")
@@ -832,18 +784,32 @@ class ResponseEngine:
 
     def _auto_unblock(self, ip):
         with self._lock:
-            self._unblock(ip)
-        log.info(f"[AUTO-UNBLOCK] {ip}")
+            unblocked = self._unblock(ip)
+        if unblocked:
+            log.info(f"[AUTO-UNBLOCK] {ip}")
+        else:
+            log.error("[AUTO-UNBLOCK] Firewall removal failed; keeping blocked state for %s", ip)
 
     def _unblock(self, ip):
-        if ip not in self._blocked: return
+        if ip not in self._blocked:
+            return False
+        if not IPBlocker.unblock(ip):
+            log.error("[FIREWALL] Could not verify rule removal for %s", ip)
+            return False
+        try:
+            self._db.unblock(ip)
+        except Exception:
+            # Restore firewall protection if the database could not be updated.
+            IPBlocker.block(ip)
+            log.exception("[FIREWALL] Database unblock failed; attempted to restore block for %s", ip)
+            return False
         self._blocked.discard(ip)
-        self._db.unblock(ip)
-        IPBlocker.unblock(ip)
         t = self._timers.pop(ip, None)
-        if t: t.cancel()
+        if t:
+            t.cancel()
         if self._on_unblock:
             self._on_unblock(ip)
+        return True
 
     def _strike(self, ip, reason):
         if self._whitelisted(ip):
