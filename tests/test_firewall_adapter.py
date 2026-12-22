@@ -47,6 +47,22 @@ class FirewallAdapterTests(unittest.TestCase):
         ):
             self.assertTrue(IPBlocker.unblock("203.0.113.22"))
 
+    def test_linux_unblock_restores_first_rule_if_second_removal_fails(self):
+        results = [
+            subprocess.CompletedProcess([], 0),
+            subprocess.CompletedProcess([], 0),
+            subprocess.CompletedProcess([], 0),
+            subprocess.CalledProcessError(1, ["iptables", "-D", "OUTPUT"]),
+            subprocess.CompletedProcess([], 0),
+        ]
+        with patch.object(IPBlocker, "OS", "Linux"), patch(
+            "altron.firewall.subprocess.run", side_effect=results
+        ) as run:
+            self.assertFalse(IPBlocker.unblock("203.0.113.23"))
+        self.assertEqual(run.call_count, 5)
+        restore = run.call_args_list[-1].args[0]
+        self.assertEqual(restore[1:4], ["-I", "INPUT", "1"])
+
     def test_invalid_address_never_runs_firewall_command(self):
         with patch.object(IPBlocker, "OS", "Linux"), patch(
             "altron.firewall.subprocess.run"
