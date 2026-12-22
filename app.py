@@ -1111,6 +1111,9 @@ class IPDSWindow(QMainWindow):
             AgentTool("host_snapshot", "Collect a bounded read-only process and memory inventory without command lines or credentials.",
                       lambda args: self.altron_host_intel.collect_snapshot(args.get("limit", 100)),
                       optional=("limit",)),
+            AgentTool("host_process_delta", "Compare the current bounded process inventory with the previous in-memory snapshot; analysis only.",
+                      lambda args: self.altron_host_intel.collect_process_delta(args.get("limit", 100)),
+                      optional=("limit",)),
             AgentTool("propose_protection", "Return a protection proposal only; never execute a response.",
                       _agent_protection_plan, required=("domain",), optional=("reason",)),
         ])
