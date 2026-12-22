@@ -25,7 +25,9 @@ class IncidentStore:
     def __init__(self, path: str = "logs/ultron_incidents.sqlite3"):
         self.path = str(path)
         if self.path != ":memory:":
-            Path(self.path).expanduser().parent.mkdir(parents=True, exist_ok=True)
+            resolved_path = Path(self.path).expanduser()
+            resolved_path.parent.mkdir(parents=True, exist_ok=True)
+            self.path = str(resolved_path)
         self._lock = RLock()
         self._conn = sqlite3.connect(
             self.path, timeout=10, check_same_thread=False
@@ -106,6 +108,7 @@ class IncidentStore:
             score = 0.0
         payload = dict(incident)
         payload["threat_score"] = score
+        payload.setdefault("updated_at", timestamp)
         with self._lock, self._conn:
             self._conn.execute(
                 """
