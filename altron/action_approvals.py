@@ -119,9 +119,12 @@ class ActionApprovalService:
             raise KeyError("The requested incident does not exist.")
         target_ip = str(incident.get("source_ip", "")).strip()
         try:
-            target_ip = str(ipaddress.ip_address(target_ip))
+            parsed_ip = ipaddress.ip_address(target_ip)
+            target_ip = str(parsed_ip)
         except ValueError:
             raise PermissionError("The incident has no valid source IP to contain.") from None
+        if not parsed_ip.is_global:
+            raise PermissionError("Only globally routable unicast addresses can be blocked.")
         if self.policy.is_protected_ip(target_ip):
             raise PermissionError("Protected or local network addresses cannot be blocked.")
         plan = self.brain.plan_response(incident)
@@ -217,11 +220,14 @@ class ActionApprovalService:
             if not incident:
                 raise PermissionError("Incident source changed or is no longer available.")
             try:
-                current_ip = str(ipaddress.ip_address(str(incident.get("source_ip", "")).strip()))
+                parsed_current_ip = ipaddress.ip_address(str(incident.get("source_ip", "")).strip())
+                current_ip = str(parsed_current_ip)
             except ValueError:
                 raise PermissionError("Incident source is no longer a valid IP address.") from None
             if current_ip != row["target_ip"]:
                 raise PermissionError("Incident source changed or is no longer available.")
+            if not parsed_current_ip.is_global:
+                raise PermissionError("Only globally routable unicast addresses can be blocked.")
             if self.policy.is_protected_ip(row["target_ip"]):
                 raise PermissionError("Target is protected; execution was refused.")
             plan = self.brain.plan_response(incident)
