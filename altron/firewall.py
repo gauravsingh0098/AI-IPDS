@@ -10,6 +10,7 @@ import ipaddress
 import logging
 import platform
 import subprocess
+from threading import RLock
 
 log = logging.getLogger("IPDS.Firewall")
 
@@ -18,6 +19,8 @@ class IPBlocker:
     """Small platform adapter used by the existing IPDS ResponseEngine."""
 
     OS = platform.system()
+    _lock = RLock()
+    _owned_rules = {}
 
     @classmethod
     def _valid(cls, ip: str) -> bool:
@@ -68,6 +71,11 @@ class IPBlocker:
                     ],
                     check=True, capture_output=True, creationflags=0x08000000,
                 )
+                with cls._lock:
+                    cls._owned_rules[ip] = [[
+                        "netsh", "advfirewall", "firewall", "delete", "rule",
+                        f"name={name}",
+                    ]]
                 return True
             except (OSError, subprocess.SubprocessError, ValueError) as exc:
                 log.error("Windows firewall block failed for %s: %s", ip, exc)
@@ -88,6 +96,9 @@ class IPBlocker:
                     )
                 subprocess.run(add_cmd, check=True, capture_output=True)
                 inserted.append(delete_cmd)
+            if inserted:
+                with cls._lock:
+                    cls._owned_rules[ip] = list(inserted)
             return True
         except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
             for delete_cmd in reversed(inserted):
@@ -97,6 +108,23 @@ class IPBlocker:
                     pass
             log.error("Linux firewall block failed for %s: %s", ip, exc)
             return False
+
+    @classmethod
+    def rollback_block(cls, ip: str) -> bool:
+        """Remove only rules created by the most recent successful block call."""
+        with cls._lock:
+            commands = cls._owned_rules.pop(str(ip), [])
+        success = True
+        for command in reversed(commands):
+            try:
+                kwargs = {"check": True, "capture_output": True}
+                if cls.OS == "Windows":
+                    kwargs["creationflags"] = 0x08000000
+                subprocess.run(command, **kwargs)
+            except (OSError, subprocess.SubprocessError, ValueError):
+                success = False
+                log.critical("Could not roll back a firewall rule created for %s", ip)
+        return success
 
     @classmethod
     def unblock(cls, ip: str) -> bool:
@@ -110,7 +138,9 @@ class IPBlocker:
                     capture_output=True, creationflags=0x08000000,
                 )
                 if current.returncode == 1:
-                    return True
+                    with cls._lock:
+                    cls._owned_rules.pop(ip, None)
+                return True
                 if current.returncode != 0:
                     return False
                 subprocess.run(
@@ -137,6 +167,8 @@ class IPBlocker:
                     )
                 subprocess.run(delete_cmd, check=True, capture_output=True)
                 removed_add_commands.append(add_cmd)
+            with cls._lock:
+                cls._owned_rules.pop(ip, None)
             return True
         except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
             # Restore any direction already removed so a partial unblock does
