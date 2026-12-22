@@ -81,3 +81,7 @@
 @media(prefers-reduced-motion:reduce){#tab-altron #ultron-soc-root .soc-hud{animation:none}}
 
 #tab-altron #ultron-soc-root .altron-incident[hidden]{display:none!important}
+
+#tab-altron #ultron-soc-root .soc-docs-slot{margin-top:16px}
+#tab-altron #ultron-soc-root .soc-docs-slot>.altron-panel{border:1px solid var(--u-line);border-radius:12px;background:var(--u-panel);padding:14px}
+#tab-altron #ultron-soc-root .soc-docs-slot>.altron-panel .altron-panel-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--u-line);padding-bottom:8px;margin-bottom:10px}
