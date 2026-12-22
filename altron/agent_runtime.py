@@ -173,7 +173,9 @@ class UltronAgentRuntime:
             "operator_request": request, "observations": observations,
             "tool_budget_exhausted": True,
         }, ensure_ascii=True, default=str))
-        response = client.chat_json(final_prompt + "\n" + system, final_context)
+        response = ask(final_prompt + "\n" + system, final_context)
+        if not isinstance(response, dict):
+            raise RuntimeError("ULTRON model returned an invalid final synthesis.")
         answer = str(response.get("answer") or "The investigation reached its tool-call limit; review the collected observations.")
         try:
             confidence = max(0, min(100, int(response.get("confidence", 0))))
