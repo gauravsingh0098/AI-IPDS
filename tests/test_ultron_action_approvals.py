@@ -16,7 +16,7 @@ class ApprovalServiceTests(unittest.TestCase):
             self.policy, str(root / "audit.jsonl"), str(root / "incidents.sqlite3")
         )
         self.incident = self.brain.ingest_incident({
-            "source_ip": "203.0.113.45", "severity": "HIGH",
+            "source_ip": "8.8.8.8", "severity": "HIGH",
             "signature": "Repeated suspicious connection", "threat_score": 91,
         })
         self.blocked = set()
@@ -42,8 +42,8 @@ class ApprovalServiceTests(unittest.TestCase):
         self.assertEqual(len(self.service.list_pending()), 1)
         result = self.service.approve(pending["approval_id"], "admin-1")
         self.assertEqual(result["status"], "executed")
-        self.assertEqual(self.executed[0][0], "203.0.113.45")
-        self.assertTrue(self.service.is_blocked("203.0.113.45"))
+        self.assertEqual(self.executed[0][0], "8.8.8.8")
+        self.assertTrue(self.service.is_blocked("8.8.8.8"))
 
     def test_duplicate_pending_approval_is_rejected(self):
         self.service.request_temp_block(self.incident["id"])
@@ -55,6 +55,13 @@ class ApprovalServiceTests(unittest.TestCase):
             "source_ip": "127.0.0.1", "severity": "CRITICAL", "threat_score": 100,
         })
         with self.assertRaises(PermissionError):
+            self.service.request_temp_block(incident["id"])
+
+    def test_non_global_reserved_address_never_gets_approval_request(self):
+        incident = self.brain.ingest_incident({
+            "source_ip": "203.0.113.45", "severity": "CRITICAL", "threat_score": 100,
+        })
+        with self.assertRaisesRegex(PermissionError, "globally routable"):
             self.service.request_temp_block(incident["id"])
 
     def test_expired_approval_cannot_execute(self):
