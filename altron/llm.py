@@ -9,10 +9,32 @@ import urllib.error
 import urllib.request
 
 def _redact_sensitive_context(value: str) -> str:
+    """Remove common header, assignment, and JSON-style credentials."""
     text = str(value or "")[:3000]
-    text = re.sub(r"(?i)(authorization\s*:\s*(?:basic|bearer)\s+)[^\s,;]+", r"\1[REDACTED]", text)
-    text = re.sub(r"(?i)(cookie|set-cookie)\s*:\s*[^\r\n]+", r"\1: [REDACTED]", text)
-    text = re.sub(r"(?i)(password|passwd|pwd|token|api[_-]?key|secret)\s*[=:]\s*[^&\s,;]+", r"\1=[REDACTED]", text)
+    text = re.sub(
+        r"(?i)(authorization\s*:\s*(?:basic|bearer)\s+)[^\s,;]+",
+        r"\1[REDACTED]", text,
+    )
+    text = re.sub(
+        r"(?i)([\"']?authorization[\"']?\s*[:=]\s*[\"']?(?:basic|bearer)\s+)[\"']?[^\"'\s,;}&]+",
+        r"\1[REDACTED]", text,
+    )
+    text = re.sub(
+        r"(?i)([\"']?(?:cookie|set-cookie)[\"']?\s*[:=]\s*[\"']?)[^\"'\r\n]+",
+        r"\1[REDACTED]", text,
+    )
+    sensitive_key = (
+        r"password|passwd|pwd|token|access[_-]?token|refresh[_-]?token|"
+        r"api[_-]?key|client[_-]?secret|secret|secret[_-]?key|private[_-]?key|session"
+    )
+    text = re.sub(
+        rf"(?i)([\"']?(?:{sensitive_key})[\"']?\s*[:=]\s*[\"']?)[^\"'\s,;}}&]+",
+        r"\1[REDACTED]", text,
+    )
+    text = re.sub(
+        r"(?i)(\bbearer\s+)[A-Za-z0-9._~+/=-]{8,}",
+        r"\1[REDACTED]", text,
+    )
     return text
 
 class NvidiaNimClient:
