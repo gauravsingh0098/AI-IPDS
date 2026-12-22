@@ -57,6 +57,8 @@ from altron.threat_intel import ThreatIntelStore
 from altron.assistant import AltronTaskAssistant
 from altron.network_policy import is_protected_address
 from altron.firewall import IPBlocker
+from altron.agent_runtime import AgentTool, UltronAgentRuntime
+from altron.action_approvals import ActionApprovalService
 
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -1058,6 +1060,34 @@ class IPDSWindow(QMainWindow):
         self.altron_assistant = AltronTaskAssistant(
             self.sentinel_settings.get, self.altron_brain, self.altron_evidence,
             self.altron_threat_intel, self.altron_redteam_scope, self.altron_protection)
+
+        def _agent_protection_plan(args):
+            proposal = self.altron_protection.propose(
+                args["domain"], args.get("reason", "ULTRON agent assessment"))
+            return {"domain": proposal.domain, "action": proposal.action,
+                    "approval_required": proposal.approval_required,
+                    "reversible": proposal.reversible, "reason": proposal.reason,
+                    "execution": "plan_only_no_system_change"}
+
+        self.altron_agent = UltronAgentRuntime(self.sentinel_settings.get, [
+            AgentTool("get_capabilities", "Read ULTRON capabilities and current incident counters.",
+                      lambda args: self.altron_brain.status()),
+            AgentTool("list_recent_incidents", "List recent persisted incidents.",
+                      lambda args: self.altron_brain.list_incidents(
+                          limit=args.get("limit", 10), status=args.get("status")),
+                      optional=("limit", "status")),
+            AgentTool("inspect_incident", "Read one persisted incident by its ID.",
+                      lambda args: self.altron_brain.get_incident(args["incident_id"]),
+                      required=("incident_id",)),
+            AgentTool("investigate_incident", "Run deterministic evidence-led triage for one incident.",
+                      lambda args: self.altron_brain.investigate(args["incident_id"]),
+                      required=("incident_id",)),
+            AgentTool("lookup_indicator", "Look up an indicator in the local IOC database; unknown remains unknown.",
+                      lambda args: self.altron_threat_intel.lookup(args["indicator"]),
+                      required=("indicator",)),
+            AgentTool("propose_protection", "Return a protection proposal only; never execute a response.",
+                      _agent_protection_plan, required=("domain",), optional=("reason",)),
+        ])
         self._altron_task_signals = AltronTaskSignals(self)
         self._altron_task_signals.result.connect(self._on_altron_task_result)
         self._altron_latest_incident = None
@@ -1078,6 +1108,12 @@ class IPDSWindow(QMainWindow):
             on_block=self._on_block_cb,
             on_unblock=self._on_unblock_cb,
             protected_networks=lambda: self.altron_policy.get().get("protected_ips", []),
+        )
+        self.altron_approvals = ActionApprovalService(
+            self.altron_brain, self.altron_policy,
+            lambda ip, reason, duration: self.response.respond(
+                ip, "TEMP_BLOCK", reason, duration_seconds=duration),
+            self.response.is_blocked,
         )
 
         log.info("[StartupTiming] Core modules initialized: %.3fs", time.perf_counter() - self._startup_t0)
@@ -2024,7 +2060,9 @@ class IPDSWindow(QMainWindow):
             status.update({"honeypot_active": honey["active"], "honeypot_ports": honey["ports"],
                            "evidence_root": str(self.altron_evidence.root),
                            "redteam_scope_count": len(self.altron_redteam_scope.targets),
-                           "threat_intel": "local IOC store"})
+                           "threat_intel": "local IOC store",
+                           "pending_approvals": len(self.altron_approvals.list_pending()),
+                           "agent_mode": "bounded multi-step tool reasoning"})
             payload = json.dumps(status, ensure_ascii=True)
             self._js("if(window.ingestAltronStatus)window.ingestAltronStatus(" + payload + ");")
         except Exception as exc:
@@ -2072,14 +2110,42 @@ class IPDSWindow(QMainWindow):
                     self._altron_task_running = True
                 def run_altron_task():
                     try:
-                        result = self.altron_assistant.handle(request, latest)
-                    except Exception as exc:
-                        result = {"assistant": "ULTRON", "status": "error", "error": str(exc)[:400]}
+                        result = self.altron_agent.run(request)
+                    except Exception as agent_exc:
+                        log.warning("[ULTRON Agent] Advanced reasoning unavailable; using bounded task router: %s",
+                                    str(agent_exc)[:240])
+                        try:
+                            result = self.altron_assistant.handle(request, latest)
+                            result["agent_mode"] = "basic_safe_fallback"
+                            result["agent_notice"] = "Multi-step model reasoning was unavailable; bounded task routing was used."
+                        except Exception as exc:
+                            result = {"assistant": "ULTRON", "status": "error", "error": str(exc)[:400]}
                     finally:
                         with self._altron_task_lock:
                             self._altron_task_running = False
                     self._altron_task_signals.result.emit(result)
                 Thread(target=run_altron_task, name="ULTRON-Task", daemon=True).start()
+            elif action == "request_temp_block":
+                approval = self.altron_approvals.request_temp_block(
+                    command.get("incident_id"), actor=command.get("actor", "operator"),
+                    duration_seconds=command.get("duration_seconds", 300),
+                    reason=command.get("reason"))
+                payload = json.dumps(approval, ensure_ascii=True)
+                self._js("if(window.ingestUltronApproval)window.ingestUltronApproval(" + payload + ");")
+            elif action == "approve_action":
+                approval = self.altron_approvals.approve(
+                    command.get("approval_id"), actor=command.get("actor", "operator"))
+                payload = json.dumps(approval, ensure_ascii=True)
+                self._js("if(window.ingestUltronApproval)window.ingestUltronApproval(" + payload + ");")
+            elif action == "reject_action":
+                approval = self.altron_approvals.reject(
+                    command.get("approval_id"), actor=command.get("actor", "operator"),
+                    reason=command.get("reason", "Rejected by operator"))
+                payload = json.dumps(approval, ensure_ascii=True)
+                self._js("if(window.ingestUltronApproval)window.ingestUltronApproval(" + payload + ");")
+            elif action == "list_approvals":
+                payload = json.dumps(self.altron_approvals.list_pending(), ensure_ascii=True)
+                self._js("if(window.ingestUltronApprovals)window.ingestUltronApprovals(" + payload + ");")
             else:
                 raise ValueError("Unsupported ULTRON command.")
             self._push_altron_status()
