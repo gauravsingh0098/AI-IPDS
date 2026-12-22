@@ -156,7 +156,8 @@ class AltronTests(unittest.TestCase):
             self.assertEqual(len(actions), 1)
             self.assertEqual(actions[0]["action"], "TEMP_BLOCK")
             self.assertEqual(second.status()["incidents_seen"], 1)
-            self.assertEqual(second.status()["open_incidents"], 1)
+            self.assertEqual(second.status()["open_incidents"], 0)
+            self.assertEqual(second.status()["active_incidents"], 1)
             second.store.close()
 
     def test_incident_lifecycle_rejects_unknown_status(self):
