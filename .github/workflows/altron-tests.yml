@@ -3,7 +3,7 @@ on:
   push:
     branches: [main, feature/altron-brain-dashboard, feature/ultron-nvidia-integration]
   pull_request:
-    branches: [main]
+    branches: [main, backend/phase-3-4-intelligence-forensics]
 jobs:
   unit-tests:
     runs-on: ubuntu-latest
