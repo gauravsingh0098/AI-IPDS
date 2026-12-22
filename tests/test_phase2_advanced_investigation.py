@@ -71,7 +71,7 @@ class HostProcessDeltaTests(unittest.TestCase):
     def test_process_delta_reports_new_ended_and_status_changed(self):
         collector = HostTelemetryCollector()
         snapshots = iter([
-            {"available": True, "processes": [
+            {"available": True, "truncated": False, "processes": [
                 {"pid": 10, "name": "alpha", "status": "running", "created_at": "t1"},
                 {"pid": 20, "name": "beta", "status": "sleeping", "created_at": "t2"},
             ]},
@@ -89,6 +89,24 @@ class HostProcessDeltaTests(unittest.TestCase):
         self.assertEqual(result["changed_processes"][0]["pid"], 10)
         self.assertNotIn("cmdline", json.dumps(result).lower())
         self.assertNotIn("username", json.dumps(result).lower())
+
+    def test_truncated_snapshot_does_not_create_false_process_exit_claims(self):
+        collector = HostTelemetryCollector()
+        snapshots = iter([
+            {"available": True, "truncated": True, "processes": [
+                {"pid": 10, "name": "alpha", "status": "running", "created_at": "t1"},
+            ]},
+            {"available": True, "truncated": False, "processes": [
+                {"pid": 10, "name": "alpha", "status": "running", "created_at": "t1"},
+                {"pid": 20, "name": "beta", "status": "running", "created_at": "t2"},
+            ]},
+        ])
+        collector.collect_snapshot = lambda limit=100: next(snapshots)
+        self.assertEqual(collector.collect_process_delta()["delta_state"], "incomplete_baseline")
+        result = collector.collect_process_delta()
+        self.assertEqual(result["delta_state"], "incomplete")
+        self.assertEqual(result["ended_processes"], [])
+        self.assertEqual(result["new_processes"], [])
 
 
 if __name__ == "__main__":
