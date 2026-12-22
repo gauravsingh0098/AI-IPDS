@@ -12,6 +12,7 @@ import os
 import sqlite3
 import time
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 from threading import RLock
 from typing import Callable
@@ -43,8 +44,17 @@ class ActionApprovalService:
         db.execute("PRAGMA busy_timeout=5000")
         return db
 
+    @contextmanager
+    def _db(self):
+        db = self._connect()
+        try:
+            with db:
+                yield db
+        finally:
+            db.close()
+
     def _initialize(self):
-        with self._connect() as db:
+        with self._db() as db:
             db.execute("PRAGMA journal_mode=WAL")
             db.execute("""
                 CREATE TABLE IF NOT EXISTS approvals (
@@ -124,7 +134,7 @@ class ActionApprovalService:
             clean_reason = "ULTRON approved incident containment"
         now = self.clock()
         approval_id = str(uuid.uuid4())
-        with self._lock, self._connect() as db:
+        with self._lock, self._db() as db:
             self._expire(db)
             duplicate = db.execute(
                 "SELECT approval_id FROM approvals WHERE incident_id=? AND status='pending'",
@@ -147,7 +157,7 @@ class ActionApprovalService:
         return self.get(approval_id)
 
     def get(self, approval_id):
-        with self._lock, self._connect() as db:
+        with self._lock, self._db() as db:
             self._expire(db)
             row = db.execute("SELECT * FROM approvals WHERE approval_id=?",
                              (str(approval_id),)).fetchone()
@@ -158,7 +168,7 @@ class ActionApprovalService:
             limit = max(1, min(100, int(limit)))
         except (TypeError, ValueError, OverflowError):
             limit = 50
-        with self._lock, self._connect() as db:
+        with self._lock, self._db() as db:
             self._expire(db)
             rows = db.execute(
                 "SELECT * FROM approvals WHERE status='pending' "
@@ -169,7 +179,7 @@ class ActionApprovalService:
     def reject(self, approval_id, actor="operator", reason="Rejected by operator"):
         actor = self._actor(actor)
         now = self.clock()
-        with self._lock, self._connect() as db:
+        with self._lock, self._db() as db:
             self._expire(db)
             cursor = db.execute(
                 "UPDATE approvals SET status='rejected', approved_by=?, "
@@ -189,7 +199,7 @@ class ActionApprovalService:
     def approve(self, approval_id, actor="operator"):
         actor = self._actor(actor)
         now = self.clock()
-        with self._lock, self._connect() as db:
+        with self._lock, self._db() as db:
             self._expire(db)
             cursor = db.execute(
                 "UPDATE approvals SET status='executing', approved_by=? "
@@ -219,21 +229,26 @@ class ActionApprovalService:
             if not applied or not self.is_blocked(row["target_ip"]):
                 raise RuntimeError("Response engine did not confirm the firewall-backed block.")
             completed = self.clock()
-            with self._lock, self._connect() as db:
+            with self._lock, self._db() as db:
                 db.execute(
                     "UPDATE approvals SET status='executed', completed_at=? "
                     "WHERE approval_id=? AND status='executing'",
                     (completed, row["approval_id"]),
                 )
-            self.brain.record_action(
-                row["incident_id"], self.ACTION, "executed", actor,
-                {"approval_id": row["approval_id"], "target_ip": row["target_ip"],
-                 "duration_seconds": row["duration_seconds"],
-                 "verified_by_response_engine": True},
-            )
+            try:
+                self.brain.record_action(
+                    row["incident_id"], self.ACTION, "executed", actor,
+                    {"approval_id": row["approval_id"], "target_ip": row["target_ip"],
+                     "duration_seconds": row["duration_seconds"],
+                     "verified_by_response_engine": True},
+                )
+            except Exception:
+                # The firewall-backed action is already confirmed; never rewrite
+                # an executed action as failed because a secondary audit write failed.
+                pass
             return self.get(row["approval_id"])
         except Exception as exc:
-            with self._lock, self._connect() as db:
+            with self._lock, self._db() as db:
                 db.execute(
                     "UPDATE approvals SET status='failed', completed_at=? "
                     "WHERE approval_id=? AND status='executing'",
