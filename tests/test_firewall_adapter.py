@@ -21,6 +21,19 @@ class FirewallAdapterTests(unittest.TestCase):
         self.assertEqual(run.call_args_list[1].args[0][1:4], ["-I", "INPUT", "1"])
         self.assertEqual(run.call_args_list[3].args[0][1:4], ["-I", "OUTPUT", "1"])
 
+    def test_linux_ipv6_block_uses_ip6tables(self):
+        results = [
+            subprocess.CompletedProcess([], 1),
+            subprocess.CompletedProcess([], 0),
+            subprocess.CompletedProcess([], 1),
+            subprocess.CompletedProcess([], 0),
+        ]
+        with patch.object(IPBlocker, "OS", "Linux"), patch(
+            "altron.firewall.subprocess.run", side_effect=results
+        ) as run:
+            self.assertTrue(IPBlocker.block("2001:db8::20"))
+        self.assertTrue(all(call.args[0][0] == "ip6tables" for call in run.call_args_list))
+
     def test_linux_block_rolls_back_partial_installation(self):
         results = [
             subprocess.CompletedProcess([], 1),
