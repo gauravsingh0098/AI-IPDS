@@ -4,8 +4,16 @@ The API key is read only from NVIDIA_API_KEY and is never persisted.
 from __future__ import annotations
 import json
 import os
+import re
 import urllib.error
 import urllib.request
+
+def _redact_sensitive_context(value: str) -> str:
+    text = str(value or "")[:3000]
+    text = re.sub(r"(?i)(authorization\\s*:\\s*(?:basic|bearer)\\s+)[^\\s,;]+", r"\\1[REDACTED]", text)
+    text = re.sub(r"(?i)(cookie|set-cookie)\\s*:\\s*[^\\r\\n]+", r"\\1: [REDACTED]", text)
+    text = re.sub(r"(?i)(password|passwd|pwd|token|api[_-]?key|secret)\\s*[=:]\\s*[^&\\s,;]+", r"\\1=[REDACTED]", text)
+    return text
 
 class NvidiaNimClient:
     BASE_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
@@ -27,7 +35,7 @@ class NvidiaNimClient:
             "model": self.model,
             "messages": [
                 {"role": "system", "content": str(system)[:6000]},
-                {"role": "user", "content": str(user)[:3000]},
+                {"role": "user", "content": _redact_sensitive_context(user)},
             ],
             "temperature": 0.1,
             "max_tokens": 500,
