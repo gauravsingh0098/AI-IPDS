@@ -98,7 +98,8 @@ class IPBlocker:
                 inserted.append(delete_cmd)
             if inserted:
                 with cls._lock:
-                    cls._owned_rules[ip] = list(inserted)
+                    existing = cls._owned_rules.get(ip, [])
+                    cls._owned_rules[ip] = existing + list(inserted)
             return True
         except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
             for delete_cmd in reversed(inserted):
@@ -111,7 +112,7 @@ class IPBlocker:
 
     @classmethod
     def rollback_block(cls, ip: str) -> bool:
-        """Remove only rules created by the most recent successful block call."""
+        """Remove only rules this adapter created for the given address."""
         with cls._lock:
             commands = cls._owned_rules.pop(str(ip), [])
         success = True
