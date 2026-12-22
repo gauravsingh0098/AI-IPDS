@@ -764,8 +764,9 @@ class ResponseEngine:
         try:
             self._db.block(ip, reason, "PERM" if permanent else "TEMP")
         except Exception:
-            IPBlocker.unblock(ip)
-            log.exception("[FIREWALL] Database registration failed; rolled back block for %s", ip)
+            if not IPBlocker.rollback_block(ip):
+                log.critical("[FIREWALL] Database registration failed and firewall rollback was incomplete for %s", ip)
+            log.exception("[FIREWALL] Database registration failed; rolled back newly-added rules for %s", ip)
             return False
         self._blocked.add(ip)
         # ── EVE: block event ──────────────────────────────────────────────────
