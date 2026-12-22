@@ -27,7 +27,7 @@ def is_protected_address(
         candidates.append(mapped)
 
     try:
-        configured = tuple(networks or ())
+        configured = (networks,) if isinstance(networks, str) else tuple(networks or ())
     except (TypeError, RuntimeError):
         return fail_closed
 
