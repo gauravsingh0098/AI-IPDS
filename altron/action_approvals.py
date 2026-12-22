@@ -214,7 +214,13 @@ class ActionApprovalService:
             if not self.policy.get().get("enabled"):
                 raise PermissionError("ULTRON was disabled before approval execution.")
             incident = self.brain.get_incident(row["incident_id"])
-            if not incident or incident.get("source_ip") != row["target_ip"]:
+            if not incident:
+                raise PermissionError("Incident source changed or is no longer available.")
+            try:
+                current_ip = str(ipaddress.ip_address(str(incident.get("source_ip", "")).strip()))
+            except ValueError:
+                raise PermissionError("Incident source is no longer a valid IP address.") from None
+            if current_ip != row["target_ip"]:
                 raise PermissionError("Incident source changed or is no longer available.")
             if self.policy.is_protected_ip(row["target_ip"]):
                 raise PermissionError("Target is protected; execution was refused.")
