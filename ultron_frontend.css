@@ -55,3 +55,9 @@ body.altron-mode button:focus-visible,body.altron-mode a:focus-visible,body.altr
 @media(max-width:700px){body.altron-mode .altron-command-shell{width:calc(100% - 24px);padding:.5rem 0 2rem}body.altron-mode .altron-header{padding:1.2rem}body.altron-mode .altron-state{text-align:left;width:100%}body.altron-mode .altron-core-card{display:block;padding:1.2rem}body.altron-mode .altron-core-art{margin:0 auto 1rem}body.altron-mode .altron-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}body.altron-mode .altron-module-grid{grid-template-columns:1fr 1fr}body.altron-mode .altron-module-tile{min-height:130px;padding:.85rem}}
 @media(max-width:420px){body.altron-mode .altron-module-grid{grid-template-columns:1fr}body.altron-mode #altron-master-toggle{min-width:112px!important;padding:8px 10px!important;font-size:.62rem!important}}
 @media(prefers-reduced-motion:reduce){body.altron-mode *,body.altron-mode *:before,body.altron-mode *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+/* SOC runbook view is explicitly toggled while ULTRON mode is active. */
+body.altron-mode.ultron-docs-open #tab-docs{display:block!important}
+body.altron-mode.ultron-docs-open #tab-altron{display:none!important}
+body.altron-mode.ultron-docs-open #tab-docs .altron-header{flex-direction:row;align-items:center;gap:1rem}
+body.altron-mode.ultron-docs-open #tab-docs .ultron-docs-return{flex:0 0 auto}
+@media(max-width:700px){body.altron-mode.ultron-docs-open #tab-docs .altron-header{align-items:flex-start;flex-direction:column}}
