@@ -1,4 +1,4 @@
-"""Bounded local-LLM task router for ALTRON.
+"""Bounded hybrid-LLM task router for ULTRON.
 
 The model may select from a small intent allowlist. Every argument is validated
 and every operation is implemented by a local, purpose-built Python function.
