@@ -27,10 +27,10 @@ The current registered tools are:
 - look up an indicator in the local IOC store;
 - generate a protection proposal without executing it.
 
-The model can request one tool at a time, with a maximum of four tool calls.
+The model can request one tool at a time, with a maximum of four tool calls. Investigation may persist an analysis record, but no registered tool can change host or network state.
 Tool names, required arguments and optional arguments are checked in Python.
 There is no shell, arbitrary Python, unrestricted network, credential access,
-or response-execution tool in the registry. Tool output and operator text are
+or host/network response-execution tool in the registry. Tool output and operator text are
 treated as untrusted data. Sensitive strings are redacted before model calls.
 
 Provider routing follows the existing settings: NVIDIA NIM, Ollama, or
@@ -107,8 +107,8 @@ ResponseEngine/firewall operation, application startup, and Qt bridge behavior.
 
 - ULTRON remains disabled by default.
 - Assisted automation remains the default.
-- The new agent only receives read-only tools.
+- The new agent only receives analysis tools.
 - Model output never grants approval or execution authority.
 - Only explicitly approved, bounded temporary IP blocking is executable.
-- Protected networks are checked both when requesting and approving.
+- Protected networks and globally routable address status are checked both when requesting and approving.
 - Other host/data protection actions remain plans until separately reviewed.
