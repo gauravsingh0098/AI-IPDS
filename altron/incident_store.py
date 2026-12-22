@@ -7,6 +7,7 @@ snapshots so the incident schema can evolve without losing older records.
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -32,6 +33,13 @@ class IncidentStore:
         self._conn = sqlite3.connect(
             self.path, timeout=10, check_same_thread=False
         )
+        if os.name == "posix" and self.path != ":memory:":
+            try:
+                os.chmod(self.path, 0o600)
+            except OSError:
+                # The database remains usable; deployment permissions should
+                # still be reviewed if the filesystem rejects chmod.
+                pass
         self._conn.row_factory = sqlite3.Row
         with self._lock:
             self._conn.execute("PRAGMA foreign_keys = ON")
