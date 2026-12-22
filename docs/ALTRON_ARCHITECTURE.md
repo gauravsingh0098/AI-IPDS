@@ -1,8 +1,8 @@
-# ALTRON Architecture
+# ULTRON Architecture
 
-ALTRON is the integrated defensive intelligence and response orchestrator
+ULTRON is the integrated defensive intelligence and response orchestrator
 inside AI-IPDS. Detection engines remain independent telemetry producers.
-ALTRON observes, investigates, plans, governs, records and verifies.
+ULTRON observes, investigates, plans, governs, records and verifies.
 
 ## Brain workflow
 1. Observe structured IPDS alerts, host telemetry and supported sensors.
@@ -45,7 +45,7 @@ written authorization, explicit target allowlists, rate limits, operator
 approval and an isolated test environment. No arbitrary attack-tool execution.
 
 ## Capability boundaries
-ALTRON can coordinate available telemetry, triage incidents, explain response
+ULTRON can coordinate available telemetry, triage incidents, explain response
 plans, audit actions, hash evidence, operate local honeypots and guide SOC
 workflows. Its effectiveness depends on configured sensors and validated
 integrations. It cannot guarantee detection, attribute an attacker from an IP,

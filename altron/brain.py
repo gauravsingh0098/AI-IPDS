@@ -1,9 +1,12 @@
-"""ALTRON defensive reasoning, response governance and audit."""
+"""ULTRON defensive reasoning, response governance and audit."""
 from __future__ import annotations
 import ipaddress, json, os, uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import RLock
+
+from .incident_store import IncidentStore
+from .network_policy import is_protected_address
 
 def utc():
     return datetime.now(timezone.utc).isoformat()
@@ -55,6 +58,10 @@ class AltronPolicy:
             if persist: self.save()
             return self.get()
 
+    def is_protected_ip(self, value):
+        """Return True for protected or invalid addresses (fail closed)."""
+        return is_protected_address(value, self.get().get("protected_ips", []))
+
     def save(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix(self.path.suffix + ".tmp")
@@ -62,11 +69,12 @@ class AltronPolicy:
         os.replace(tmp, self.path)
 
 class AltronBrain:
-    def __init__(self, policy=None, audit_path="logs/altron_audit.jsonl"):
+    def __init__(self, policy=None, audit_path="logs/altron_audit.jsonl",
+                 incident_db_path="logs/ultron_incidents.sqlite3", incident_store=None):
         self.policy = policy or AltronPolicy()
         self.audit_path = Path(audit_path)
+        self.store = incident_store or IncidentStore(incident_db_path)
         self._lock = RLock()
-        self._incidents = {}
 
     def _audit(self, event):
         self.audit_path.parent.mkdir(parents=True, exist_ok=True)
@@ -87,19 +95,26 @@ class AltronBrain:
             "category": str(telemetry.get("category", ""))[:80],
             "signature": str(telemetry.get("signature") or telemetry.get("msg") or "")[:300],
             "threat_score": score, "status": "open", "decision": None}
-        with self._lock: self._incidents[iid] = item
+        if self.store.get_incident(iid) is not None:
+            iid = str(uuid.uuid4())
+            item["id"] = iid
+        item = self.store.create_incident(item)
         self._audit({"event": "incident_ingested", "incident_id": iid, "source_ip": source, "severity": severity, "threat_score": score})
         return dict(item)
+
+    def get_incident(self, incident_id):
+        """Retrieve one persisted incident by its stable identifier."""
+        return self.store.get_incident(incident_id)
+
+    def list_incidents(self, limit=100, offset=0, status=None):
+        """Return a bounded, newest-first incident page."""
+        return self.store.list_incidents(limit=limit, offset=offset, status=status)
 
     def plan_response(self, incident):
         score, severity = float(incident.get("threat_score", 0)), incident.get("severity", "INFO")
         action = "TEMP_BLOCK" if severity in ("HIGH", "CRITICAL") or score >= 80 else ("RATE_LIMIT" if score >= 50 else "MONITOR")
         policy = self.policy.get()
-        protected = False
-        try:
-            ip = ipaddress.ip_address(incident.get("source_ip", ""))
-            protected = any(ip in ipaddress.ip_network(net) for net in policy["protected_ips"])
-        except ValueError: pass
+        protected = self.policy.is_protected_ip(incident.get("source_ip", ""))
         if protected: action = "HUMAN_REVIEW"
         auto = policy["enabled"] and policy["automation_level"] == "autonomous" and action in policy["auto_actions"] and action in AltronPolicy.REVERSIBLE and not protected
         return {"action": action, "execution": "eligible_for_reviewed_adapter" if auto else "recommendation_only",
@@ -107,18 +122,20 @@ class AltronBrain:
             "rollback": action in {"TEMP_BLOCK", "RATE_LIMIT"}}
 
     def investigate(self, incident_id, telemetry=None):
-        with self._lock: item = self._incidents.get(incident_id)
-        if not item: raise KeyError("Unknown ALTRON incident.")
+        item = self.store.get_incident(incident_id)
+        if item is None:
+            raise KeyError("Unknown ULTRON incident.")
         facts = [f"Source IP: {item['source_ip']}", f"Severity: {item['severity']}",
                  f"Detection: {item['signature'] or 'No signature supplied'}", f"Threat score: {item['threat_score']:.1f}/100"]
         if isinstance(telemetry, dict) and telemetry.get("protocol"): facts.append("Protocol: " + str(telemetry["protocol"])[:16])
         gaps = ["External reputation lookup is not configured.", "No packet capture or host forensic artifact attached."]
         plan = self.plan_response(item)
-        result = {"incident_id": incident_id, "observed_facts": facts,
+        result = {"incident_id": incident_id, "timestamp": utc(), "observed_facts": facts,
             "hypotheses": ["Suspicious activity requires corroboration."] if item["severity"] in ("HIGH", "CRITICAL") else [],
             "evidence_gaps": gaps, "response_plan": plan, "confidence": 35,
             "reasoning": "Deterministic evidence-led triage; optional local LLM findings remain advisory.",
             "limitations": ["Alert metadata only unless additional evidence is attached.", "No external lookup was performed."]}
+        self.store.add_investigation(incident_id, result)
         self._audit({"event": "investigation_completed", "incident_id": incident_id, "action": plan["action"]})
         return result
 
@@ -129,6 +146,10 @@ class AltronBrain:
             raise ValueError("Action is not allowlisted.")
         event = {"event": "response_action", "incident_id": str(incident_id)[:80], "action": action,
                  "status": str(status)[:32], "actor": str(actor)[:80], "details": details if isinstance(details, dict) else {}}
+        self.store.add_action(
+            event["incident_id"], event["action"], event["status"],
+            event["actor"], event["details"],
+        )
         self._audit(event)
         return {"recorded": True, **event}
 
@@ -150,9 +171,10 @@ class AltronBrain:
 
     def status(self):
         p = self.policy.get()
-        with self._lock: items = list(self._incidents.values())
+        counts = self.store.counts()
         return {"enabled": p["enabled"], "automation_level": p["automation_level"], "brain": "ready",
-            "open_incidents": sum(x["status"] == "open" for x in items), "incidents_seen": len(items),
+            "open_incidents": counts["open"], "active_incidents": counts["active"],
+            "incidents_seen": counts["total"],
             "capabilities": ["incident triage and evidence-gap analysis", "policy-gated five-minute temporary blocking through the existing IPDS response engine",
                 "forensic SHA-256 evidence manifests", "loopback honeypot listeners",
                 "authorized-scope red-team planning", "SOC workflows and recovery guidance"],
