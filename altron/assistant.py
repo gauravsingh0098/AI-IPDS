@@ -16,7 +16,7 @@ class AltronTaskAssistant:
                "evidence_manifest", "forensic_timeline",
                "redteam_scope_plan", "redteam_add_scope", "redteam_passive_https",
                "threat_lookup", "threat_lookup_live", "pcap_analysis",
-               "host_snapshot", "protection_plan", "soc_guidance"}
+               "host_snapshot", "host_process_delta", "protection_plan", "soc_guidance"}
 
     def __init__(self, settings_getter, brain, evidence, threat_intel, scope, protection,
                  pcap_analyzer=None, host_intel=None, threat_provider=None):
@@ -82,6 +82,8 @@ class AltronTaskAssistant:
                 domain = ""
             elif "host snapshot" in lower or "process inventory" in lower or "process list" in lower:
                 intent, argument, domain = "host_snapshot", "", ""
+            elif "process change" in lower or "new process" in lower or "process delta" in lower:
+                intent, argument, domain = "host_process_delta", "", ""
             elif "live threat" in lower or "virustotal" in lower:
                 intent, domain = "threat_lookup_live", ""
                 url_match = re.search(r"https?://[^\s]+", request, re.I)
@@ -143,6 +145,10 @@ class AltronTaskAssistant:
             if self.host_intel is None:
                 raise RuntimeError("Host inventory is not configured.")
             result = self.host_intel.collect_snapshot()
+        elif intent == "host_process_delta":
+            if self.host_intel is None:
+                raise RuntimeError("Host inventory is not configured.")
+            result = self.host_intel.collect_process_delta()
         elif intent == "threat_lookup_live":
             if self.threat_provider is None:
                 raise RuntimeError("Live threat intelligence is not configured.")
