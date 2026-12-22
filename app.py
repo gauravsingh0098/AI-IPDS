@@ -800,7 +800,8 @@ class ResponseEngine:
             self._db.unblock(ip)
         except Exception:
             # Restore firewall protection if the database could not be updated.
-            IPBlocker.block(ip)
+            if not IPBlocker.block(ip):
+                log.critical("[FIREWALL] Database unblock failed and firewall restoration also failed for %s", ip)
             log.exception("[FIREWALL] Database unblock failed; attempted to restore block for %s", ip)
             return False
         self._blocked.discard(ip)
