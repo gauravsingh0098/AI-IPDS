@@ -32,7 +32,6 @@ class NvidiaNimClient:
             "temperature": 0.1,
             "max_tokens": 500,
             "stream": False,
-            "response_format": {"type": "json_object"},
         }
         request = urllib.request.Request(
             self.BASE_URL,
