@@ -85,6 +85,10 @@ class ThreatIntelTests(unittest.TestCase):
         self.assertEqual(normalize_indicator(digest), (digest, "sha256"))
         with self.assertRaises(ValueError):
             normalize_indicator("not a domain")
+        with self.assertRaises(ValueError):
+            normalize_indicator("999.999.999.999")
+        with self.assertRaises(ValueError):
+            normalize_indicator("a" * 64, kind="sha1")
 
     def test_typed_ioc_lookup_and_bounded_feed_import(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -102,6 +106,8 @@ class ThreatIntelTests(unittest.TestCase):
             self.assertEqual(store.lookup("203.0.113.40")["reputation"], "listed")
             self.assertEqual(store.lookup("b" * 64)["kind"], "sha256")
             self.assertEqual(store.lookup("unknown.example")["reputation"], "unknown")
+            with self.assertRaises(ValueError):
+                store.add_ip("203.0.113.99", "", 50, 3600)
 
     def test_expired_ioc_is_not_returned_as_listed(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -161,6 +167,39 @@ class ForensicsTests(unittest.TestCase):
             result = EvidenceVault(str(root)).timeline_jsonl(["../outside.jsonl"])
             self.assertEqual(result["event_count"], 0)
             self.assertEqual(len(result["rejected"]), 1)
+
+
+    def test_assistant_routes_domain_ioc_and_forensic_timeline_without_model(self):
+        from altron.assistant import AltronTaskAssistant
+        from altron.protection import ProtectionPlanner
+        from altron.redteam import RedTeamScope
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            policy = AltronPolicy(str(root / "policy.json"))
+            brain = AltronBrain(policy, str(root / "audit.jsonl"), str(root / "incidents.sqlite3"))
+            evidence_root = root / "evidence"
+            evidence_root.mkdir()
+            (evidence_root / "events.jsonl").write_text(
+                '{"timestamp":"2026-01-01T00:00:00Z","event":"alert","msg":"test"}\n',
+                encoding="utf-8",
+            )
+            evidence = EvidenceVault(str(evidence_root))
+            intel = ThreatIntelStore(str(root / "intel.sqlite3"))
+            intel.add_indicator("example.com", "unit-test", 80, 3600)
+            assistant = AltronTaskAssistant(
+                lambda: {"ai_provider": "ollama", "ollama_base_url": "https://invalid", "ollama_model": "test"},
+                brain, evidence, intel, RedTeamScope([]), ProtectionPlanner(),
+            )
+            try:
+                lookup = assistant.handle("lookup IOC example.com")
+                self.assertEqual(lookup["result"]["reputation"], "listed")
+                timeline = assistant.handle("show forensic timeline events.jsonl")
+                self.assertEqual(timeline["result"]["event_count"], 1)
+                correlation = assistant.handle("show correlation report")
+                self.assertEqual(correlation["intent"], "correlation_latest")
+            finally:
+                brain.store.close()
 
 
 if __name__ == "__main__":

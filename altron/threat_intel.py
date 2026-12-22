@@ -28,15 +28,20 @@ def normalize_indicator(value: object, kind: str | None = None) -> tuple[str, st
             if kind == "ip":
                 raise ValueError("Invalid IP indicator.") from None
 
-    if kind in (None, "hash"):
+    if kind in (None, "hash", "md5", "sha1", "sha256"):
         compact = raw.lower()
-        if len(compact) in _HASH_LENGTHS and re.fullmatch(r"[0-9a-f]+", compact):
-            return compact, _HASH_LENGTHS[len(compact)]
-        if kind == "hash":
-            raise ValueError("Only MD5, SHA-1 and SHA-256 hex digests are supported.")
+        detected_hash = _HASH_LENGTHS.get(len(compact))
+        if detected_hash and re.fullmatch(r"[0-9a-f]+", compact):
+            if kind not in (None, "hash", detected_hash):
+                raise ValueError("Hash length does not match the declared type.")
+            return compact, detected_hash
+        if kind in ("hash", "md5", "sha1", "sha256"):
+            raise ValueError("Only valid MD5, SHA-1 and SHA-256 hex digests are supported.")
 
     if kind not in (None, "domain"):
         raise ValueError("Unsupported indicator type.")
+    if re.fullmatch(r"[0-9.]+", raw):
+        raise ValueError("Malformed numeric IP indicator is not a domain.")
     try:
         ipaddress.ip_address(raw)
     except ValueError:
@@ -80,6 +85,9 @@ class ThreatIntelStore:
 
     def add_indicator(self, value, source, confidence=50, ttl_seconds=86400, kind=None):
         indicator, normalized_kind = normalize_indicator(value, kind)
+        source = str(source or "").strip()
+        if not source:
+            raise ValueError("IOC source provenance is required.")
         if isinstance(confidence, bool):
             raise ValueError("Confidence must be an integer from 0 to 100.")
         confidence = max(0, min(100, int(confidence)))
