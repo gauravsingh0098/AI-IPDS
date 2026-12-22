@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from altron.brain import AltronBrain, AltronPolicy
 from altron.correlation import CorrelationEngine
 from altron.correlation_store import CorrelationStore
 
@@ -90,6 +91,36 @@ class PersistentCorrelationTests(unittest.TestCase):
                 row = db.execute("SELECT signature FROM correlation_events").fetchone()
             self.assertNotIn("super-secret-value", row[0])
             self.assertIn("[REDACTED]", row[0])
+
+
+    def test_brain_default_store_survives_application_restart(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            policy = AltronPolicy(str(root / "policy.json"))
+            incident_path = str(root / "incidents.sqlite3")
+            first = AltronBrain(
+                policy, str(root / "audit.jsonl"), incident_path
+            )
+            first.ingest_incident({
+                "id": "brain-scan", "source_ip": "203.0.113.15",
+                "category": "Port Scan", "signature": "TCP port scan",
+                "severity": "MEDIUM", "threat_score": 30,
+            })
+            first.store.close()
+
+            restarted = AltronBrain(
+                policy, str(root / "audit.jsonl"), incident_path
+            )
+            try:
+                second = restarted.ingest_incident({
+                    "id": "brain-exploit", "source_ip": "203.0.113.15",
+                    "category": "SQLi", "signature": "SQL injection attempt",
+                    "severity": "MEDIUM", "threat_score": 40,
+                })
+                self.assertEqual(second["correlation"]["rule"], "recon_then_exploit")
+                self.assertEqual(restarted.status()["correlation"]["state"], "persistent")
+            finally:
+                restarted.store.close()
 
 
 if __name__ == "__main__":
