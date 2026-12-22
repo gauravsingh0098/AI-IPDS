@@ -263,10 +263,15 @@ class IncidentStore:
         with self._lock:
             row = self._conn.execute(
                 """SELECT COUNT(*) AS total,
+                          SUM(CASE WHEN status = 'open' THEN 1 ELSE 0 END) AS open_count,
                           SUM(CASE WHEN status IN ('open', 'investigating') THEN 1 ELSE 0 END) AS active
                    FROM incidents"""
             ).fetchone()
-        return {"total": int(row["total"] or 0), "active": int(row["active"] or 0)}
+        return {
+            "total": int(row["total"] or 0),
+            "open": int(row["open_count"] or 0),
+            "active": int(row["active"] or 0),
+        }
 
     def close(self) -> None:
         with self._lock:
