@@ -1,4 +1,4 @@
-import os, tempfile, unittest
+import json, os, tempfile, unittest
 from unittest.mock import patch
 from pathlib import Path
 from altron.brain import AltronBrain, AltronPolicy
@@ -64,6 +64,58 @@ class AltronTests(unittest.TestCase):
         self.assertNotIn("secret", cleaned)
         self.assertNotIn("xyz", cleaned)
         self.assertIn("[REDACTED]", cleaned)
+
+    def test_nvidia_client_sends_bounded_json_request_without_context_secrets(self):
+        response_payload = {
+            "choices": [{
+                "message": {
+                    "content": json.dumps({"intent": "capabilities", "argument": ""})
+                }
+            }]
+        }
+
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, traceback):
+                return False
+
+            def read(self, limit):
+                self.limit = limit
+                return json.dumps(response_payload).encode("utf-8")
+
+        with patch.dict(os.environ, {"NVIDIA_API_KEY": "test-api-key-123"}):
+            client = NvidiaNimClient("test/model", timeout=30)
+            with patch("altron.llm.urllib.request.urlopen", return_value=FakeResponse()) as opener:
+                result = client.chat_json(
+                    "system prompt",
+                    'Authorization: Bearer bearer-secret-value '
+                    '{"api_key": "json-api-secret", "password": "json-password-secret"}',
+                )
+
+        self.assertEqual(result["intent"], "capabilities")
+        request = opener.call_args.args[0]
+        self.assertEqual(request.full_url, NvidiaNimClient.BASE_URL)
+        self.assertEqual(request.get_method(), "POST")
+        self.assertEqual(request.headers.get("Authorization"), "Bearer test-api-key-123")
+        self.assertEqual(opener.call_args.kwargs["timeout"], 30)
+        sent = json.loads(request.data.decode("utf-8"))
+        context = sent["messages"][1]["content"]
+        self.assertNotIn("bearer-secret-value", context)
+        self.assertNotIn("json-api-secret", context)
+        self.assertNotIn("json-password-secret", context)
+        self.assertIn("[REDACTED]", context)
+
+    def test_nvidia_redaction_handles_json_and_header_credentials(self):
+        cleaned = _redact_sensitive_context(
+            '{"Authorization": "Bearer abcdefghijkl", '
+            '"access_token": "access-secret", "client_secret": "client-secret", '
+            '"Cookie": "session=private-value"}'
+        )
+        for secret in ("abcdefghijkl", "access-secret", "client-secret", "private-value"):
+            self.assertNotIn(secret, cleaned)
+        self.assertGreaterEqual(cleaned.count("[REDACTED]"), 4)
 
     def test_nvidia_client_requires_environment_key(self):
         with patch.dict(os.environ, {}, clear=True):
