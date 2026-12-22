@@ -50,6 +50,34 @@ class FirewallAdapterTests(unittest.TestCase):
         rollback = run.call_args_list[-1].args[0]
         self.assertEqual(rollback[1:3], ["-D", "INPUT"])
 
+    def test_rollback_block_removes_only_rules_created_by_this_adapter(self):
+        install_results = [
+            subprocess.CompletedProcess([], 1),
+            subprocess.CompletedProcess([], 0),
+            subprocess.CompletedProcess([], 1),
+            subprocess.CompletedProcess([], 0),
+        ]
+        with patch.object(IPBlocker, "OS", "Linux"), patch(
+            "altron.firewall.subprocess.run", side_effect=install_results
+        ):
+            self.assertTrue(IPBlocker.block("203.0.113.24"))
+
+        with patch.object(IPBlocker, "OS", "Linux"), patch(
+            "altron.firewall.subprocess.run",
+            return_value=subprocess.CompletedProcess([], 0),
+        ) as rollback:
+            self.assertTrue(IPBlocker.rollback_block("203.0.113.24"))
+        self.assertEqual(rollback.call_count, 2)
+        self.assertTrue(all(call.args[0][1] == "-D" for call in rollback.call_args_list))
+
+    def test_rollback_block_does_not_remove_preexisting_rules(self):
+        with patch.object(IPBlocker, "OS", "Linux"), patch(
+            "altron.firewall.subprocess.run",
+            return_value=subprocess.CompletedProcess([], 0),
+        ) as run:
+            self.assertTrue(IPBlocker.rollback_block("203.0.113.25"))
+        run.assert_not_called()
+
     def test_linux_unblock_accepts_absent_rules(self):
         results = [
             subprocess.CompletedProcess([], 1),
