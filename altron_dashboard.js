@@ -1,4 +1,4 @@
-/* ALTRON global mode controller; mode changes follow backend acknowledgement. */
+/* ULTRON global mode controller; mode changes follow backend acknowledgement. */
 (() => {
  "use strict";
  if(window.__altronDashboardInstalled)return;
@@ -13,12 +13,12 @@
   document.body.classList.toggle("altron-active",enabled);
   document.body.classList.toggle("altron-mode",enabled);
   const btn=$("altron-master-toggle");
-  if(btn){btn.setAttribute("aria-pressed",enabled?"true":"false");btn.textContent=enabled?"ALTRON · ON":"ALTRON · OFF";btn.classList.toggle("is-on",enabled);btn.disabled=false;}
+  if(btn){btn.setAttribute("aria-pressed",enabled?"true":"false");btn.textContent=enabled?"ULTRON · ON":"ULTRON · OFF";btn.classList.toggle("is-on",enabled);btn.disabled=false;}
   tabs.forEach(tab=>{const el=$("tab-"+tab);if(el)el.style.display=enabled?"none":(tab===lastSimpleTab?"block":"none");});
   const docs=$("tab-docs");if(docs)docs.style.display="none";
   const altron=$("tab-altron");if(altron)altron.style.display=enabled?"block":"none";
   const state=$("altron-master-state");if(state)state.textContent=enabled?"AUTONOMOUS DEFENCE LAYER ENABLED":"DEFENCE LAYER STANDBY";
-  const protection=$("altron-protection-state");if(protection)protection.textContent=enabled?"ALTRON ACTIVE":"ALTRON OFF";
+  const protection=$("altron-protection-state");if(protection)protection.textContent=enabled?"ULTRON ACTIVE":"ULTRON OFF";
  }
  function renderStatus(data){
   if(!data||typeof data!=="object")return;
@@ -40,12 +40,12 @@
  window.ingestAltronStatus=renderStatus;
  window.ingestAltronIncident=addIncident;
  window.ingestAltronInvestigation=result=>{const host=$("altron-investigation-result");if(host&&result)host.textContent="INCIDENT "+result.incident_id+" · "+(result.response_plan?result.response_plan.action:"REVIEW")+" · "+(result.observed_facts||[]).join(" | ")+" · Evidence gaps: "+(result.evidence_gaps||[]).join("; ");};
- window.altronSetEnabled=on=>{if(pending)return;pending=true;const btn=$("altron-master-toggle");if(btn){btn.disabled=true;btn.textContent="ALTRON · WAIT";}send({action:"set_enabled",enabled:!!on});};
+ window.altronSetEnabled=on=>{if(pending)return;pending=true;const btn=$("altron-master-toggle");if(btn){btn.disabled=true;btn.textContent="ULTRON · WAIT";}send({action:"set_enabled",enabled:!!on});};
  window.altronSetAutomation=level=>send({action:"set_automation",level:String(level)});
  window.altronHoneypot=on=>send({action:on?"honeypot_start":"honeypot_stop"});
  window.altronInvestigateLatest=()=>send({action:"investigate_latest"});
  window.ingestAltronTaskResult=result=>{const host=$("altron-task-result");if(host)host.textContent=JSON.stringify(result,null,2);};
- window.altronSubmitTask=()=>{const field=$("altron-task-input");if(!field||!field.value.trim())return;const host=$("altron-task-result");if(host)host.textContent="ALTRON is processing the request using its local model and validated tools…";send({action:"task",request:field.value.trim()});};
+ window.altronSubmitTask=()=>{const field=$("altron-task-input");if(!field||!field.value.trim())return;const host=$("altron-task-result");if(host)host.textContent="ULTRON is processing the request using its local model and validated tools…";send({action:"task",request:field.value.trim()});};
  window.altronOpenDocs=()=>{if(!enabled)return;const docs=$("tab-docs"),altron=$("tab-altron");if(docs&&altron){altron.style.display="none";docs.style.display="block";}};
  const originalShowTab=window.showTab;
  if(typeof originalShowTab==="function")window.showTab=function(tab){if(enabled){const docs=$("tab-docs"),altron=$("tab-altron");if(docs)docs.style.display="none";if(altron)altron.style.display="block";return;}if(tabs.includes(tab))lastSimpleTab=tab;originalShowTab(tab);};
