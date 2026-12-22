@@ -1,0 +1,60 @@
+import subprocess
+import unittest
+from unittest.mock import patch
+
+from altron.firewall import IPBlocker
+
+
+class FirewallAdapterTests(unittest.TestCase):
+    def test_linux_block_installs_both_directions(self):
+        results = [
+            subprocess.CompletedProcess([], 1),
+            subprocess.CompletedProcess([], 0),
+            subprocess.CompletedProcess([], 1),
+            subprocess.CompletedProcess([], 0),
+        ]
+        with patch.object(IPBlocker, "OS", "Linux"), patch(
+            "altron.firewall.subprocess.run", side_effect=results
+        ) as run:
+            self.assertTrue(IPBlocker.block("203.0.113.20"))
+        self.assertEqual(run.call_count, 4)
+        self.assertEqual(run.call_args_list[1].args[0][1:4], ["-I", "INPUT", "1"])
+        self.assertEqual(run.call_args_list[3].args[0][1:4], ["-I", "OUTPUT", "1"])
+
+    def test_linux_block_rolls_back_partial_installation(self):
+        results = [
+            subprocess.CompletedProcess([], 1),
+            subprocess.CompletedProcess([], 0),
+            subprocess.CompletedProcess([], 1),
+            subprocess.CalledProcessError(1, ["iptables", "-I", "OUTPUT"]),
+            subprocess.CompletedProcess([], 0),
+        ]
+        with patch.object(IPBlocker, "OS", "Linux"), patch(
+            "altron.firewall.subprocess.run", side_effect=results
+        ) as run:
+            self.assertFalse(IPBlocker.block("203.0.113.21"))
+        self.assertEqual(run.call_count, 5)
+        rollback = run.call_args_list[-1].args[0]
+        self.assertEqual(rollback[1:3], ["-D", "INPUT"])
+
+    def test_linux_unblock_accepts_absent_rules(self):
+        results = [
+            subprocess.CompletedProcess([], 1),
+            subprocess.CompletedProcess([], 1),
+        ]
+        with patch.object(IPBlocker, "OS", "Linux"), patch(
+            "altron.firewall.subprocess.run", side_effect=results
+        ):
+            self.assertTrue(IPBlocker.unblock("203.0.113.22"))
+
+    def test_invalid_address_never_runs_firewall_command(self):
+        with patch.object(IPBlocker, "OS", "Linux"), patch(
+            "altron.firewall.subprocess.run"
+        ) as run:
+            self.assertFalse(IPBlocker.block("not-an-ip"))
+            self.assertFalse(IPBlocker.unblock("not-an-ip"))
+        run.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()
