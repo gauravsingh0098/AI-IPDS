@@ -55,7 +55,7 @@ operations.
 
 ## Integration order
 
-This phase is based on `backend/phase-3-4-intelligence-forensics`. Merge PR #6
-first, then retarget this PR to `main` after the Phase 3–4 merge. The Phase 5
-PR is intentionally isolated from the frontend and from the already merged
+This phase was developed from `backend/phase-3-4-intelligence-forensics`,
+which has now been merged into `main`. The Phase 5 PR targets `main` and is
+intentionally isolated from the frontend and from the already merged
 agent/approval implementation.
