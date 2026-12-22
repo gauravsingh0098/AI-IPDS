@@ -1069,6 +1069,16 @@ class IPDSWindow(QMainWindow):
             pcap_analyzer=self.altron_pcap_analyzer, host_intel=self.altron_host_intel,
             threat_provider=self.altron_threat_provider)
 
+        def _agent_live_lookup(args):
+            request_text = getattr(self, "_altron_active_task_request", "").lower()
+            explicit = any(term in request_text for term in (
+                "virustotal", "live threat", "live lookup", "external reputation",
+                "online reputation", "check reputation online",
+            ))
+            if not explicit:
+                raise ValueError("External reputation lookup requires an explicit operator request.")
+            return self.altron_threat_provider.lookup(args["indicator"])
+
         def _agent_protection_plan(args):
             proposal = self.altron_protection.propose(
                 args["domain"], args.get("reason", "ULTRON agent assessment"))
@@ -1093,9 +1103,8 @@ class IPDSWindow(QMainWindow):
             AgentTool("lookup_indicator", "Look up an indicator in the local IOC database; unknown remains unknown.",
                       lambda args: self.altron_threat_intel.lookup(args["indicator"]),
                       required=("indicator",)),
-            AgentTool("lookup_indicator_live", "Explicitly query the configured VirusTotal provider for a validated indicator.",
-                      lambda args: self.altron_threat_provider.lookup(args["indicator"]),
-                      required=("indicator",)),
+            AgentTool("lookup_indicator_live", "Only after an explicit operator request, query VirusTotal for a validated indicator; submitted indicators are shared with the provider.",
+                      _agent_live_lookup, required=("indicator",)),
             AgentTool("analyze_pcap", "Analyze an existing evidence-root PCAP/PCAPNG file using bounded metadata-only parsing.",
                       lambda args: self.altron_pcap_analyzer.analyze(args["filename"]),
                       required=("filename",)),
@@ -2126,6 +2135,7 @@ class IPDSWindow(QMainWindow):
                         raise ValueError("ULTRON is already processing a task.")
                     self._altron_task_running = True
                 def run_altron_task():
+                    self._altron_active_task_request = request
                     try:
                         result = self.altron_agent.run(request)
                     except Exception as agent_exc:
@@ -2138,6 +2148,7 @@ class IPDSWindow(QMainWindow):
                         except Exception as exc:
                             result = {"assistant": "ULTRON", "status": "error", "error": str(exc)[:400]}
                     finally:
+                        self._altron_active_task_request = ""
                         with self._altron_task_lock:
                             self._altron_task_running = False
                     self._altron_task_signals.result.emit(result)
