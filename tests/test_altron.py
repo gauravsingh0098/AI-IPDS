@@ -28,6 +28,7 @@ class AltronTests(unittest.TestCase):
             plan = brain.investigate(incident["id"])["response_plan"]
             self.assertEqual(plan["action"], "HUMAN_REVIEW")
             self.assertTrue(plan["requires_approval"])
+            brain.store.close()
 
     def test_evidence_manifest_hash(self):
         with tempfile.TemporaryDirectory() as d:
@@ -93,6 +94,7 @@ class AltronTests(unittest.TestCase):
             self.assertEqual(caps["intent"], "capabilities")
             lookup = assistant.handle("lookup IOC 192.0.2.10")
             self.assertEqual(lookup["result"]["reputation"], "unknown")
+            brain.store.close()
 
 
     def test_protected_network_policy_covers_private_and_ipv6_ranges(self):
