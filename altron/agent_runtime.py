@@ -86,7 +86,11 @@ class UltronAgentRuntime:
         try:
             result = tool.handler(dict(arguments))
             safe_json = json.dumps(result, ensure_ascii=True, default=str)
-            return {"ok": True, "tool": name, "result": json.loads(safe_json[:self.MAX_OBSERVATION_CHARS])}
+            if len(safe_json) > self.MAX_OBSERVATION_CHARS:
+                safe_result = {"truncated": True, "preview": safe_json[:self.MAX_OBSERVATION_CHARS - 100]}
+            else:
+                safe_result = json.loads(safe_json)
+            return {"ok": True, "tool": name, "result": safe_result}
         except Exception as exc:
             return {"ok": False, "tool": name, "error": str(exc)[:300]}
 
