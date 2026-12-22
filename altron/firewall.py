@@ -48,11 +48,20 @@ class IPBlocker:
         if not cls._valid(ip):
             return False
         if cls.OS == "Windows":
+            name = f"IPDS_BLOCK_{ip}"
             try:
+                current = subprocess.run(
+                    ["netsh", "advfirewall", "firewall", "show", "rule", f"name={name}"],
+                    capture_output=True, creationflags=0x08000000,
+                )
+                if current.returncode == 0:
+                    return True
+                if current.returncode != 1:
+                    return False
                 subprocess.run(
                     [
                         "netsh", "advfirewall", "firewall", "add", "rule",
-                        f"name=IPDS_BLOCK_{ip}", "dir=in", "action=block",
+                        f"name={name}", "dir=in", "action=block",
                         f"remoteip={ip}",
                     ],
                     check=True, capture_output=True, creationflags=0x08000000,
@@ -114,15 +123,26 @@ class IPBlocker:
             log.error("Firewall unblocking is unsupported on %s", cls.OS)
             return False
 
+        removed_add_commands = []
         try:
-            for check_cmd, _add_cmd, delete_cmd in cls._linux_rules(ip):
+            for check_cmd, add_cmd, delete_cmd in cls._linux_rules(ip):
                 checked = subprocess.run(check_cmd, capture_output=True)
                 if checked.returncode == 1:
                     continue
                 if checked.returncode != 0:
-                    return False
+                    raise RuntimeError(
+                        "iptables could not verify whether a rule exists"
+                    )
                 subprocess.run(delete_cmd, check=True, capture_output=True)
+                removed_add_commands.append(add_cmd)
             return True
-        except (OSError, subprocess.SubprocessError) as exc:
+        except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
+            # Restore any direction already removed so a partial unblock does
+            # not silently weaken the previous protection state.
+            for add_cmd in reversed(removed_add_commands):
+                try:
+                    subprocess.run(add_cmd, check=True, capture_output=True)
+                except (OSError, subprocess.SubprocessError):
+                    log.critical("Could not restore a partially removed firewall rule for %s", ip)
             log.error("Linux firewall unblock failed for %s: %s", ip, exc)
             return False
