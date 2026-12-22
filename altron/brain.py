@@ -99,11 +99,19 @@ class AltronBrain:
         if self.store.get_incident(iid) is not None:
             iid = str(uuid.uuid4())
             item["id"] = iid
-        self.store.create_incident(item)
+        item = self.store.create_incident(item)
         with self._lock:
             self._incidents[iid] = item
         self._audit({"event": "incident_ingested", "incident_id": iid, "source_ip": source, "severity": severity, "threat_score": score})
         return dict(item)
+
+    def get_incident(self, incident_id):
+        """Retrieve one persisted incident by its stable identifier."""
+        return self.store.get_incident(incident_id)
+
+    def list_incidents(self, limit=100, offset=0, status=None):
+        """Return a bounded, newest-first incident page."""
+        return self.store.list_incidents(limit=limit, offset=offset, status=status)
 
     def plan_response(self, incident):
         score, severity = float(incident.get("threat_score", 0)), incident.get("severity", "INFO")
