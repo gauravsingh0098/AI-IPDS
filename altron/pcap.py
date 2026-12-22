@@ -66,6 +66,8 @@ class PcapAnalyzer:
         except ImportError:
             raise RuntimeError("Scapy is required for offline PCAP analysis.") from None
 
+        from .pcap_streams import TcpStreamInspector
+        stream_inspector = TcpStreamInspector()
         protocols = Counter()
         talkers = Counter()
         flows = {}
@@ -116,6 +118,13 @@ class PcapAnalyzer:
                                                (0x01, "fin"), (0x04, "rst")):
                                 if flags & bit:
                                     tcp_flags[label] += 1
+                            try:
+                                stream_inspector.add(
+                                    source, destination, sport, dport,
+                                    int(packet[TCP].seq), bytes(packet[TCP].payload),
+                                )
+                            except Exception:
+                                malformed += 1
                         elif UDP in packet:
                             proto, sport, dport = "udp", int(packet[UDP].sport), int(packet[UDP].dport)
                         elif ICMP in packet:
@@ -149,6 +158,7 @@ class PcapAnalyzer:
             after.st_size, after.st_mtime_ns, after.st_ino
         ) or after.st_size != file_size:
             raise ValueError("Capture changed while it was being analyzed.")
+        application_metadata = stream_inspector.summary()
         top_flows = [
             {"source_ip": key[0], "destination_ip": key[1], "protocol": key[2],
              "source_port": key[3], "destination_port": key[4], "packets": count}
@@ -171,13 +181,16 @@ class PcapAnalyzer:
             "top_flows": top_flows,
             "tcp_flags": dict(sorted(tcp_flags.items())),
             "dns_queries": sorted(dns_queries),
+            "application_metadata": application_metadata,
             "limits": {"max_file_bytes": self.max_file_bytes,
                        "max_packets": self.max_packets, "max_flows": self.max_flows},
             "raw_payloads_exposed": False,
             "analysis_mode": "offline_metadata_only",
             "limitations": [
-                "No TCP stream reconstruction or TLS certificate/SNI parsing is performed.",
-                "Encrypted payloads and application content are not inspected.",
+                "TCP reconstruction is bounded and only contiguous captured segments are inspected.",
+                "HTTP extraction returns method and host only; paths, headers and bodies are omitted.",
+                "TLS extraction reads ClientHello SNI only; certificates and full handshake state are not inspected.",
+                "Encrypted application payloads are not decrypted or inspected.",
                 "A capture truncated by configured limits is only a partial view.",
                 "Packet metadata alone does not establish attribution or compromise.",
             ],
