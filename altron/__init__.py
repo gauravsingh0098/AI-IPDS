@@ -2,5 +2,6 @@
 from .brain import AltronBrain, AltronPolicy
 from .forensics import EvidenceVault
 from .honeypot import HoneyPortManager
+from .incident_store import IncidentStore
 
-__all__ = ["AltronBrain", "AltronPolicy", "EvidenceVault", "HoneyPortManager"]
+__all__ = ["AltronBrain", "AltronPolicy", "EvidenceVault", "HoneyPortManager", "IncidentStore"]
