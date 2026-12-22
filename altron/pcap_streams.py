@@ -60,17 +60,19 @@ class TcpStreamInspector:
             key=lambda item: (item[0] - base) & 0xFFFFFFFF,
         )
         output = bytearray()
+        has_gap = False
         for sequence, payload in ordered:
             offset = (sequence - base) & 0xFFFFFFFF
             if offset > 0x7FFFFFFF or offset > len(output):
                 # A gap means later bytes cannot safely be treated as a contiguous stream.
+                has_gap = True
                 break
             overlap = len(output) - offset
             if overlap < len(payload):
                 output.extend(payload[overlap:overlap + (limit - len(output))])
             if len(output) >= limit:
                 break
-        return bytes(output)
+        return bytes(output), has_gap
 
     @staticmethod
     def _http_metadata(data, flow):
@@ -170,12 +172,14 @@ class TcpStreamInspector:
 
     def summary(self):
         http, tls = [], []
+        streams_with_gaps = 0
         for key, stream in self._streams.items():
             flow = {
                 "source_ip": key[0], "destination_ip": key[1],
                 "source_port": key[2], "destination_port": key[3],
             }
-            data = self._reassemble(stream, self.max_bytes_per_stream)
+            data, has_gap = self._reassemble(stream, self.max_bytes_per_stream)
+            streams_with_gaps += int(has_gap)
             http_item = self._http_metadata(data, flow)
             if http_item and len(http) < 50:
                 http.append(http_item)
@@ -185,6 +189,10 @@ class TcpStreamInspector:
         return {
             "tcp_streams_seen": len(self._streams),
             "streams_rejected_by_limit": self._rejected_streams,
+            "streams_truncated_by_byte_or_segment_limit": sum(
+                1 for item in self._streams.values() if item["truncated"]
+            ),
+            "streams_with_gaps": streams_with_gaps,
             "http_requests": http,
             "tls_client_hellos": tls,
             "limits": {
