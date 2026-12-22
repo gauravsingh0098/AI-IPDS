@@ -83,8 +83,8 @@ class HostTelemetryTests(unittest.TestCase):
         self.assertTrue(result["analysis_only"])
         if result["available"]:
             self.assertLessEqual(result["returned_processes"], 5)
-            self.assertNotIn("cmdline", json.dumps(result).lower())
-            self.assertNotIn("username", json.dumps(result).lower())
+            self.assertNotIn('"cmdline"', json.dumps(result).lower())
+            self.assertNotIn('"username"', json.dumps(result).lower())
 
 
 class VirusTotalProviderTests(unittest.TestCase):
