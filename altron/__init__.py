@@ -3,5 +3,6 @@ from .brain import AltronBrain, AltronPolicy
 from .forensics import EvidenceVault
 from .honeypot import HoneyPortManager
 from .incident_store import IncidentStore
+from .network_policy import is_protected_address
 
-__all__ = ["AltronBrain", "AltronPolicy", "EvidenceVault", "HoneyPortManager", "IncidentStore"]
+__all__ = ["AltronBrain", "AltronPolicy", "EvidenceVault", "HoneyPortManager", "IncidentStore", "is_protected_address"]
