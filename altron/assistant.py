@@ -17,10 +17,14 @@ class AltronTaskAssistant:
                "redteam_scope_plan", "redteam_add_scope", "redteam_passive_https",
                "threat_lookup", "protection_plan", "soc_guidance"}
 
-    def __init__(self, settings_getter, brain, evidence, threat_intel, scope, protection):
+    def __init__(self, settings_getter, brain, evidence, threat_intel, scope, protection,
+                 pcap_analyzer=None, host_intel=None, threat_provider=None):
         self.settings_getter = settings_getter
         self.brain, self.evidence, self.threat_intel = brain, evidence, threat_intel
         self.scope, self.protection = scope, protection
+        self.pcap_analyzer = pcap_analyzer
+        self.host_intel = host_intel
+        self.threat_provider = threat_provider
         self.passive_assessment = PassiveWebAssessment(scope)
 
     def _classify(self, request):
@@ -70,6 +74,15 @@ class AltronTaskAssistant:
             if "investigat" in lower: intent, argument, domain = "investigate_latest", "", ""
             elif "correlation" in lower or "attack chain" in lower:
                 intent, argument, domain = "correlation_latest", "", ""
+            elif "pcap" in lower or "packet capture" in lower:
+                intent = "pcap_analysis"
+                match = re.search(r"([A-Za-z0-9_./-]+\.pcap(?:ng)?)", request, re.I)
+                argument = match.group(1) if match else ""
+                domain = ""
+            elif "host snapshot" in lower or "process inventory" in lower or "process list" in lower:
+                intent, argument, domain = "host_snapshot", "", ""
+            elif "live threat" in lower or "virustotal" in lower:
+                intent, argument, domain = "threat_lookup_live", "", ""
             elif "timeline" in lower or "jsonl timeline" in lower:
                 intent, domain = "forensic_timeline", ""
                 match = re.search(r"([A-Za-z0-9_./-]+\.(?:jsonl|ndjson|log|txt))", request, re.I)
@@ -108,6 +121,20 @@ class AltronTaskAssistant:
             paths = [x.strip() for x in argument.split(",") if x.strip()]
             if not paths: raise ValueError("Specify JSONL evidence filenames stored under the evidence directory.")
             result = self.evidence.timeline_jsonl(paths)
+        elif intent == "pcap_analysis":
+            if self.pcap_analyzer is None:
+                raise RuntimeError("PCAP analysis is not configured.")
+            if not argument:
+                raise ValueError("Specify a .pcap or .pcapng filename stored under the evidence directory.")
+            result = self.pcap_analyzer.analyze(argument)
+        elif intent == "host_snapshot":
+            if self.host_intel is None:
+                raise RuntimeError("Host inventory is not configured.")
+            result = self.host_intel.collect_snapshot()
+        elif intent == "threat_lookup_live":
+            if self.threat_provider is None:
+                raise RuntimeError("Live threat intelligence is not configured.")
+            result = self.threat_provider.lookup(argument or request)
         elif intent == "redteam_scope_plan":
             result = self.scope.plan()
         elif intent == "redteam_passive_https":
