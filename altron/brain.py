@@ -1,4 +1,4 @@
-"""ALTRON defensive reasoning, response governance and audit."""
+"""ULTRON defensive reasoning, response governance and audit."""
 from __future__ import annotations
 import ipaddress, json, os, uuid
 from datetime import datetime, timezone
@@ -108,7 +108,7 @@ class AltronBrain:
 
     def investigate(self, incident_id, telemetry=None):
         with self._lock: item = self._incidents.get(incident_id)
-        if not item: raise KeyError("Unknown ALTRON incident.")
+        if not item: raise KeyError("Unknown ULTRON incident.")
         facts = [f"Source IP: {item['source_ip']}", f"Severity: {item['severity']}",
                  f"Detection: {item['signature'] or 'No signature supplied'}", f"Threat score: {item['threat_score']:.1f}/100"]
         if isinstance(telemetry, dict) and telemetry.get("protocol"): facts.append("Protocol: " + str(telemetry["protocol"])[:16])

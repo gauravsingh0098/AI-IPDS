@@ -686,7 +686,7 @@ block below.                     ║
 }
 
 
-/* ALTRON global mode switch */
+/* ULTRON global mode switch */
 body.altron-mode #sysmonBar{display:none!important}
 
 #altron-master-toggle{position:fixed!important;top:14px!important;right:18px!important;z-index:10050!important;min-width:142px;padding:10px 16px!important;border-radius:999px!important;background:rgba(22,7,11,.96)!important;backdrop-filter:blur(14px);box-shadow:0 5px 24px rgba(0,0,0,.35);border:1px solid rgba(255,55,82,.65)!important;color:#ff9aaa!important;font-weight:800!important;letter-spacing:.8px}
@@ -795,7 +795,7 @@ button:disabled { opacity:.42; cursor:not-allowed; transform:none; }
   button, .nav-btn, .ctrl-btn, .nav-links a { transition:none !important; }
 }
 
-/* ALTRON mode — red command-centre palette */
+/* ULTRON mode — red command-centre palette */
 html.altron-active { --bg:#090204!important;--surface:#16070a!important;--surface2:#26090f!important;--border:#5b1723!important;--accent:#ff2948!important;--accent2:#ff5a67!important;--accent3:#ff718b!important;--accent4:#ff9b65!important;--text:#fff0f2!important;--muted:#c18a94!important;--danger:#ff2948!important;--warning:#ff9b65!important;--safe:#ff718b!important;--info:#ff9b9b!important; }
 body.altron-active { background:radial-gradient(ellipse at 75% 0%,rgba(255,25,60,.16),transparent 38%),#090204!important; }
 body.altron-active nav { border-bottom-color:rgba(255,41,72,.5)!important;box-shadow:0 8px 28px rgba(255,20,55,.1); }
@@ -891,7 +891,7 @@ body.altron-active .nav-logo,body.altron-active .nav-status,body.altron-active .
     <a onclick="showTab('corr')">Correlations</a>
   </div>
   <div class="nav-right">
-    <button class="nav-btn altron-master-toggle" id="altron-master-toggle" aria-pressed="false">ALTRON · OFF</button>
+    <button class="nav-btn altron-master-toggle" id="altron-master-toggle" aria-pressed="false">ULTRON · OFF</button>
     <div class="nav-status">
       <span id="status-dot" style="width:6px;height:6px;background:var(--accent);border-radius:50%;display:inline-block;animation:pulse 1.5s infinite;"></span>
       <span id="nav-status-txt">MONITORING ACTIVE</span>
@@ -3980,12 +3980,12 @@ function _esc(s) {
 setInterval(geoAdvanceTimeline, 3600000);
 </script>
 
-<!-- ALTRON COMMAND CENTRE -->
+<!-- ULTRON COMMAND CENTRE -->
 <section id="tab-altron" class="altron-page" style="display:none">
  <div class="altron-command-shell">
-  <header class="altron-header"><div><div class="altron-kicker">AUTONOMOUS DEFENCE INTELLIGENCE</div><h1>ALTRON <span>COMMAND</span></h1><p>Detect · Reason · Investigate · Decide · Contain · Recover</p></div><div class="altron-state"><b id="altron-master-state">DEFENCE LAYER STANDBY</b><small>Brain: <span id="altron-brain-state">unknown</span></small></div></header>
+  <header class="altron-header"><div><div class="altron-kicker">AUTONOMOUS DEFENCE INTELLIGENCE</div><h1>ULTRON <span>COMMAND</span></h1><p>Detect · Reason · Investigate · Decide · Contain · Recover</p></div><div class="altron-state"><b id="altron-master-state">DEFENCE LAYER STANDBY</b><small>Brain: <span id="altron-brain-state">unknown</span></small></div></header>
   <div class="altron-command-top">
-   <article class="altron-core-card"><div class="altron-core-art" aria-hidden="true"><div class="altron-core-face"></div></div><div class="altron-core-copy"><div class="altron-live-pill">ALTRON AI · DEFENSIVE CORE</div><h2>INTELLIGENCE ONLINE</h2><p>Unified defensive command centre. ALTRON correlates real IPDS telemetry, investigates incidents, explains evidence gaps and coordinates policy-governed response.</p><div class="altron-kicker">OPERATIONAL MODE · POLICY CONTROLLED</div></div></article>
+   <article class="altron-core-card"><div class="altron-core-art" aria-hidden="true"><div class="altron-core-face"></div></div><div class="altron-core-copy"><div class="altron-live-pill">ULTRON AI · DEFENSIVE CORE</div><h2>INTELLIGENCE ONLINE</h2><p>Unified defensive command centre. ULTRON correlates real IPDS telemetry, investigates incidents, explains evidence gaps and coordinates policy-governed response.</p><div class="altron-kicker">OPERATIONAL MODE · POLICY CONTROLLED</div></div></article>
    <article class="altron-status-card"><h3>LIVE SYSTEM STATUS</h3>
     <div class="altron-status-line"><span>Protection mode</span><strong id="altron-protection-state">Awaiting backend</strong></div>
     <div class="altron-status-line"><span>Brain status</span><strong id="altron-brain-state-copy">Unknown</strong></div>
@@ -4008,10 +4008,10 @@ setInterval(geoAdvanceTimeline, 3600000);
   </div>
   <div class="altron-metrics"><article><small>OPEN INCIDENTS</small><strong id="altron-open-incidents-metric">0</strong></article><article><small>INCIDENTS SEEN</small><strong id="altron-total-incidents-metric">0</strong></article><article><small>AUTOMATION LEVEL</small><strong id="altron-automation-level-metric">ASSISTED</strong></article><article><small>HONEY PORTS</small><strong id="altron-honeypot-state-metric">STOPPED</strong></article></div>
   <div class="altron-command-bottom">
-   <article class="altron-panel"><div class="altron-panel-head"><h2>ALTRON BRAIN · DECISION CORE</h2><span>POLICY GOVERNED</span></div><p>The brain builds incident context, separates observed facts from hypotheses, identifies evidence gaps and proposes proportionate responses. The local model is an analyst—not an unrestricted command executor.</p>
+   <article class="altron-panel"><div class="altron-panel-head"><h2>ULTRON BRAIN · DECISION CORE</h2><span>POLICY GOVERNED</span></div><p>The brain builds incident context, separates observed facts from hypotheses, identifies evidence gaps and proposes proportionate responses. The local model is an analyst—not an unrestricted command executor.</p>
     <div class="altron-controls"><label>Automation level <select id="altron-automation-select"><option value="manual">Manual</option><option value="assisted" selected>Assisted</option><option value="autonomous">Autonomous · reversible allowlist only</option></select></label><button class="altron-action" id="altron-investigate-btn">INVESTIGATE LATEST INCIDENT</button></div>
     <div class="altron-note" id="altron-investigation-result">No investigation requested yet.</div>
-    <div class="altron-task-console"><label for="altron-task-input">ASK ALTRON TO PERFORM A DEFENSIVE TASK</label><textarea id="altron-task-input" rows="3" placeholder="Investigate the latest incident; create an evidence manifest; look up an IOC; plan database protection."></textarea><button class="altron-action" id="altron-task-submit">SEND TASK TO ALTRON BRAIN</button><pre id="altron-task-result" aria-live="polite">ALTRON task output will appear here. Tasks are limited to validated defensive tools.</pre></div>
+    <div class="altron-task-console"><label for="altron-task-input">ASK ULTRON TO PERFORM A DEFENSIVE TASK</label><textarea id="altron-task-input" rows="3" placeholder="Investigate the latest incident; create an evidence manifest; look up an IOC; plan database protection."></textarea><button class="altron-action" id="altron-task-submit">SEND TASK TO ULTRON BRAIN</button><pre id="altron-task-result" aria-live="polite">ULTRON task output will appear here. Tasks are limited to validated defensive tools.</pre></div>
    </article>
    <div class="altron-side-stack">
     <article class="altron-panel"><div class="altron-panel-head"><h2>HONEYPOT / HONEY PORTS</h2><span>LOOPBACK LAB</span></div><p>Controlled TCP listeners record connection metadata and a hash of a bounded sample. No command execution, shell or external binding.</p><div class="altron-honey-ports" id="altron-honeypot-ports">None</div><button class="altron-action" id="altron-honeypot-toggle" data-active="false">START HONEY PORTS</button></article>
@@ -4020,7 +4020,7 @@ setInterval(geoAdvanceTimeline, 3600000);
    </div>
   </div>
   <div class="altron-section-label">LIVE INCIDENT TELEMETRY · REAL IPDS EVENTS ONLY</div>
-  <article class="altron-panel altron-wide"><div class="altron-panel-head"><h2>INCIDENT STREAM</h2><span>BACKEND EVENTS</span></div><div id="altron-incident-list" class="altron-incident-list"><div class="altron-empty">No ALTRON incidents received yet. Start capture to feed real telemetry.</div></div></article>
+  <article class="altron-panel altron-wide"><div class="altron-panel-head"><h2>INCIDENT STREAM</h2><span>BACKEND EVENTS</span></div><div id="altron-incident-list" class="altron-incident-list"><div class="altron-empty">No ULTRON incidents received yet. Start capture to feed real telemetry.</div></div></article>
   <article class="altron-panel" style="margin-top:1rem"><div class="altron-panel-head"><h2>SOC OPERATIONS DOCUMENTATION</h2><span>RUNBOOK</span></div><p>Evidence preservation, incident triage, scope validation, least-disruptive containment, administrator approval for high-impact actions, audit logging and verified recovery.</p></article>
  </div>
 </section>
@@ -4033,10 +4033,10 @@ setInterval(geoAdvanceTimeline, 3600000);
     <article class="altron-panel"><h2>02 · INCIDENT INVESTIGATION</h2><ol><li>Build a timeline from network, endpoint and authentication logs.</li><li>Record evidence provenance and SHA-256 hashes.</li><li>Document hypotheses, confidence and alternative explanations.</li><li>Escalate suspected compromise to the incident commander.</li></ol></article>
     <article class="altron-panel"><h2>03 · CONTAINMENT</h2><p>Use the least disruptive effective action. Prefer monitoring, rate limits and expiring blocks. Full isolation and emergency lockdown require administrator approval, recovery access and an audit record.</p></article>
     <article class="altron-panel"><h2>04 · DIGITAL FORENSICS</h2><p>Preserve originals, record collector and acquisition time, generate SHA-256 manifests, maintain chain of custody and analyse verified copies. A hash supports integrity checks; it does not prove authenticity.</p></article>
-    <article class="altron-panel"><h2>05 · HONEYPOT OPERATIONS</h2><p>Use isolated lab assets and approved ports. The initial ALTRON listeners bind to loopback only. Review metadata; never retaliate against connecting systems.</p></article>
+    <article class="altron-panel"><h2>05 · HONEYPOT OPERATIONS</h2><p>Use isolated lab assets and approved ports. The initial ULTRON listeners bind to loopback only. Review metadata; never retaliate against connecting systems.</p></article>
     <article class="altron-panel"><h2>06 · AUTHORIZED RED TEAM</h2><p>Obtain written authorization and register allowed/excluded assets, testing window and rate limits. Start with passive inventory and configuration review. Stop on instability or scope ambiguity.</p></article>
     <article class="altron-panel"><h2>07 · RECOVERY</h2><p>Validate eradication, restore known-good backups, rotate credentials with approval, verify service health and monitor recurrence. Close only after recovery checks and evidence preservation.</p></article>
-    <article class="altron-panel"><h2>08 · ALTRON BOUNDARIES</h2><p>AI may summarize evidence and recommend actions. It has no unrestricted shell access. Destructive actions require approval. Every response needs an owner, reason, timestamp, verification and rollback plan.</p></article>
+    <article class="altron-panel"><h2>08 · ULTRON BOUNDARIES</h2><p>AI may summarize evidence and recommend actions. It has no unrestricted shell access. Destructive actions require approval. Every response needs an owner, reason, timestamp, verification and rollback plan.</p></article>
   </div>
 </section>
 

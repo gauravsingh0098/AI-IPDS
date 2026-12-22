@@ -783,16 +783,16 @@ sudo pip3 install scapy
 
 ---
 
-## ALTRON — Defensive Intelligence Layer
+## ULTRON — Defensive Intelligence Layer
 
-ALTRON is developed as the integrated defensive orchestration brain for
+ULTRON is developed as the integrated defensive orchestration brain for
 AI-IPDS. Its command centre includes an ON/OFF master switch, a red visual
-theme, incident stream, automation policy selector, local AI task console,
+theme, incident stream, automation policy selector, hybrid AI task console,
 honeypot controls, capability boundaries and SOC documentation.
 
-Current modules on the ALTRON development branch include:
+Current modules on the ULTRON development branch include:
 - Structured incident triage, evidence-gap reporting and response planning
-- Local Ollama task routing through a fixed intent/tool allowlist
+- NVIDIA NIM hosted inference with Ollama local fallback through a fixed intent/tool allowlist
 - Local IOC reputation store (unknown indicators remain unknown)
 - SHA-256 evidence manifests restricted to the evidence workspace
 - Loopback-only TCP honey ports that record connection metadata and never
@@ -801,7 +801,7 @@ Current modules on the ALTRON development branch include:
   review for explicitly registered targets
 - Approval-first proposals for database, credential, process, backup and
   isolation protection domains
-- Append-only ALTRON audit and task JSONL records
+- Append-only ULTRON audit and task JSONL records
 
 ### Safety model
 
@@ -813,7 +813,7 @@ administrator approval. Actual OS, database, credential and backup controls
 must be implemented through reviewed adapters and verified before they are
 described as operational.
 
-See [ALTRON Architecture](docs/ALTRON_ARCHITECTURE.md) and
+See [ULTRON Architecture](docs/ALTRON_ARCHITECTURE.md) and
 [SOC Operations Playbook](docs/SOC_OPERATIONS_PLAYBOOK.md).
 
 ## 📄 License
@@ -823,3 +823,61 @@ This project is created for **educational and research purposes**. Use only on n
 ---
 
 *Built with Python, Scapy, PyQt6, MaxMind GeoLite2, and SQLite.*
+
+
+## ULTRON NVIDIA NIM setup
+
+ULTRON supports NVIDIA NIM hosted inference through the OpenAI-compatible
+`https://integrate.api.nvidia.com/v1/chat/completions` endpoint. The default
+model is `nvidia/nemotron-3.5-lightning-30b-a3b`. NVIDIA model availability
+and access can change; select a currently enabled model in
+`config/sentinel_settings.json` using the `nvidia_model` setting.
+
+1. Create an API key at https://build.nvidia.com/settings.
+2. Set it in the same terminal used to launch IPDS; do not put it in source
+   code or the JSON settings file:
+
+   ```bash
+   read -rsp "NVIDIA API key: " NVIDIA_API_KEY
+   export NVIDIA_API_KEY
+   echo
+   python app.py
+   ```
+
+The `ai_provider` setting accepts `auto`, `nvidia`, or `ollama`.
+`auto` tries NVIDIA when `NVIDIA_API_KEY` is present and falls back to
+local Ollama if NVIDIA is unavailable. `ollama` keeps inference local.
+The API key is read from the process environment and is never persisted by
+the application. ULTRON's intent allowlist and deterministic policy gates
+remain authoritative; model output cannot execute commands or approve
+high-impact actions. Requests sent to NVIDIA leave the local machine, so
+send only appropriately redacted, non-sensitive task context.
+
+
+## ULTRON NVIDIA NIM setup
+
+ULTRON supports NVIDIA NIM hosted inference through the OpenAI-compatible
+`https://integrate.api.nvidia.com/v1/chat/completions` endpoint. The default
+model is `nvidia/nemotron-3.5-lightning-30b-a3b`. NVIDIA model availability
+and access can change; select a currently enabled model in
+`config/sentinel_settings.json` using the `nvidia_model` setting.
+
+1. Create an API key at https://build.nvidia.com/settings.
+2. Set it in the same terminal used to launch IPDS; do not put it in source
+   code or the JSON settings file:
+
+   ```bash
+   read -rsp "NVIDIA API key: " NVIDIA_API_KEY
+   export NVIDIA_API_KEY
+   echo
+   python app.py
+   ```
+
+The `ai_provider` setting accepts `auto`, `nvidia`, or `ollama`.
+`auto` tries NVIDIA when `NVIDIA_API_KEY` is present and falls back to
+local Ollama if NVIDIA is unavailable. `ollama` keeps inference local.
+The API key is read from the process environment and is never persisted by
+the application. ULTRON's intent allowlist and deterministic policy gates
+remain authoritative; model output cannot execute commands or approve
+high-impact actions. Requests sent to NVIDIA leave the local machine, so
+send only appropriately redacted, non-sensitive task context.

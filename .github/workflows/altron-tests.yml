@@ -1,7 +1,7 @@
-name: ALTRON and core tests
+name: ULTRON and core tests
 on:
   push:
-    branches: [main, feature/altron-brain-dashboard]
+    branches: [main, feature/altron-brain-dashboard, feature/ultron-nvidia-integration]
   pull_request:
     branches: [main]
 jobs:

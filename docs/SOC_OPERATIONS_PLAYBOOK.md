@@ -24,7 +24,7 @@ source, collection time, timezone and tool version. Generate SHA-256 manifests,
 preserve originals read-only and maintain chain-of-custody records.
 
 ## Honeypot operations
-Use isolated lab hosts and explicitly approved ports. The initial ALTRON
+Use isolated lab hosts and explicitly approved ports. The initial ULTRON
 listener is loopback-only. Review connection metadata; never retaliate against
 or interact offensively with connecting systems.
 
@@ -39,7 +39,7 @@ Validate eradication, restore from known-good backups, rotate affected
 credentials with approval, verify service health and monitor recurrence.
 Close only after recovery checks and evidence preservation.
 
-## ALTRON boundaries
+## ULTRON boundaries
 The model may summarize evidence and recommend actions. It receives no
 unrestricted shell access. High-impact actions require administrator approval.
 Every response needs an owner, reason, timestamp, expected effect, verification

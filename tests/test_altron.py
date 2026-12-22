@@ -1,4 +1,5 @@
-import tempfile, unittest
+import os, tempfile, unittest
+from unittest.mock import patch
 from pathlib import Path
 from altron.brain import AltronBrain, AltronPolicy
 from altron.forensics import EvidenceVault
@@ -7,6 +8,8 @@ from altron.redteam import RedTeamScope, PassiveWebAssessment
 from altron.threat_intel import ThreatIntelStore
 from altron.protection import ProtectionPlanner
 from altron.assistant import AltronTaskAssistant
+from altron.llm import NvidiaNimClient, _redact_sensitive_context
+from sentinel_settings import SentinelSettings
 
 class AltronTests(unittest.TestCase):
     def test_policy_allowlist(self):
@@ -53,6 +56,28 @@ class AltronTests(unittest.TestCase):
         proposal = ProtectionPlanner().propose("database", "Suspicious database activity")
         self.assertEqual(proposal.action, "DATABASE_READ_ONLY")
         self.assertTrue(proposal.approval_required)
+
+    def test_nvidia_prompt_redacts_credentials(self):
+        cleaned = _redact_sensitive_context("Authorization: Bearer abc123 password=secret token=xyz")
+        self.assertNotIn("abc123", cleaned)
+        self.assertNotIn("secret", cleaned)
+        self.assertNotIn("xyz", cleaned)
+        self.assertIn("[REDACTED]", cleaned)
+
+    def test_nvidia_client_requires_environment_key(self):
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaisesRegex(RuntimeError, "NVIDIA_API_KEY"):
+                NvidiaNimClient("nvidia/nemotron-3-nano-30b-a3b")
+
+    def test_nvidia_settings_are_validated(self):
+        with tempfile.TemporaryDirectory() as d:
+            settings = SentinelSettings(str(Path(d) / "settings.json"))
+            saved = settings.update({"ai_provider": "nvidia", "nvidia_model": "custom/model",
+                                     "nvidia_timeout_seconds": 999})
+            self.assertEqual(saved["ai_provider"], "nvidia")
+            self.assertEqual(saved["nvidia_model"], "custom/model")
+            self.assertEqual(saved["nvidia_timeout_seconds"], 180)
+            self.assertNotIn("nvidia_api_key", saved)
 
     def test_task_assistant_uses_safe_fallback_without_local_model(self):
         with tempfile.TemporaryDirectory() as d:
