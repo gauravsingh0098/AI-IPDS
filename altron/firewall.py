@@ -1,0 +1,128 @@
+"""Verified, allowlist-free OS firewall adapter for individual IP addresses.
+
+All commands use argument arrays (never a shell) and validate the address first.
+Linux installs both INPUT and OUTPUT rules and rolls back a partially installed
+pair. Unsupported platforms and command failures return False.
+"""
+from __future__ import annotations
+
+import ipaddress
+import logging
+import platform
+import subprocess
+
+log = logging.getLogger("IPDS.Firewall")
+
+
+class IPBlocker:
+    """Small platform adapter used by the existing IPDS ResponseEngine."""
+
+    OS = platform.system()
+
+    @classmethod
+    def _valid(cls, ip: str) -> bool:
+        try:
+            ipaddress.ip_address(str(ip))
+            return True
+        except ValueError:
+            log.error("Invalid IP rejected by firewall adapter: %r", ip)
+            return False
+
+    @classmethod
+    def _linux_rules(cls, ip: str):
+        return (
+            (
+                ["iptables", "-C", "INPUT", "-s", ip, "-j", "DROP"],
+                ["iptables", "-I", "INPUT", "1", "-s", ip, "-j", "DROP"],
+                ["iptables", "-D", "INPUT", "-s", ip, "-j", "DROP"],
+            ),
+            (
+                ["iptables", "-C", "OUTPUT", "-d", ip, "-j", "DROP"],
+                ["iptables", "-I", "OUTPUT", "1", "-d", ip, "-j", "DROP"],
+                ["iptables", "-D", "OUTPUT", "-d", ip, "-j", "DROP"],
+            ),
+        )
+
+    @classmethod
+    def block(cls, ip: str) -> bool:
+        if not cls._valid(ip):
+            return False
+        if cls.OS == "Windows":
+            try:
+                subprocess.run(
+                    [
+                        "netsh", "advfirewall", "firewall", "add", "rule",
+                        f"name=IPDS_BLOCK_{ip}", "dir=in", "action=block",
+                        f"remoteip={ip}",
+                    ],
+                    check=True, capture_output=True, creationflags=0x08000000,
+                )
+                return True
+            except (OSError, subprocess.SubprocessError, ValueError) as exc:
+                log.error("Windows firewall block failed for %s: %s", ip, exc)
+                return False
+        if cls.OS != "Linux":
+            log.error("Firewall blocking is unsupported on %s", cls.OS)
+            return False
+
+        inserted = []
+        try:
+            for check_cmd, add_cmd, delete_cmd in cls._linux_rules(ip):
+                checked = subprocess.run(check_cmd, capture_output=True)
+                if checked.returncode == 0:
+                    continue
+                if checked.returncode != 1:
+                    raise RuntimeError(
+                        "iptables could not verify whether a rule already exists"
+                    )
+                subprocess.run(add_cmd, check=True, capture_output=True)
+                inserted.append(delete_cmd)
+            return True
+        except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
+            for delete_cmd in reversed(inserted):
+                try:
+                    subprocess.run(delete_cmd, capture_output=True)
+                except OSError:
+                    pass
+            log.error("Linux firewall block failed for %s: %s", ip, exc)
+            return False
+
+    @classmethod
+    def unblock(cls, ip: str) -> bool:
+        if not cls._valid(ip):
+            return False
+        if cls.OS == "Windows":
+            name = f"IPDS_BLOCK_{ip}"
+            try:
+                current = subprocess.run(
+                    ["netsh", "advfirewall", "firewall", "show", "rule", f"name={name}"],
+                    capture_output=True, creationflags=0x08000000,
+                )
+                if current.returncode == 1:
+                    return True
+                if current.returncode != 0:
+                    return False
+                subprocess.run(
+                    ["netsh", "advfirewall", "firewall", "delete", "rule", f"name={name}"],
+                    check=True, capture_output=True, creationflags=0x08000000,
+                )
+                return True
+            except (OSError, subprocess.SubprocessError, ValueError) as exc:
+                log.error("Windows firewall unblock failed for %s: %s", ip, exc)
+                return False
+        if cls.OS != "Linux":
+            log.error("Firewall unblocking is unsupported on %s", cls.OS)
+            return False
+
+        try:
+            for check_cmd, _add_cmd, delete_cmd in cls._linux_rules(ip):
+                checked = subprocess.run(check_cmd, capture_output=True)
+                if checked.returncode == 1:
+                    continue
+                if checked.returncode != 0:
+                    return False
+                subprocess.run(delete_cmd, check=True, capture_output=True)
+            return True
+        except (OSError, subprocess.SubprocessError) as exc:
+            log.error("Linux firewall unblock failed for %s: %s", ip, exc)
+            return False
