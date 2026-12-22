@@ -75,7 +75,6 @@ class AltronBrain:
         self.audit_path = Path(audit_path)
         self.store = incident_store or IncidentStore(incident_db_path)
         self._lock = RLock()
-        self._incidents = {}
 
     def _audit(self, event):
         self.audit_path.parent.mkdir(parents=True, exist_ok=True)
@@ -100,8 +99,6 @@ class AltronBrain:
             iid = str(uuid.uuid4())
             item["id"] = iid
         item = self.store.create_incident(item)
-        with self._lock:
-            self._incidents[iid] = item
         self._audit({"event": "incident_ingested", "incident_id": iid, "source_ip": source, "severity": severity, "threat_score": score})
         return dict(item)
 
@@ -127,9 +124,6 @@ class AltronBrain:
     def investigate(self, incident_id, telemetry=None):
         item = self.store.get_incident(incident_id)
         if item is None:
-            with self._lock:
-                item = self._incidents.get(incident_id)
-        if not item:
             raise KeyError("Unknown ULTRON incident.")
         facts = [f"Source IP: {item['source_ip']}", f"Severity: {item['severity']}",
                  f"Detection: {item['signature'] or 'No signature supplied'}", f"Threat score: {item['threat_score']:.1f}/100"]
