@@ -15,6 +15,10 @@ jobs:
       - name: Compile Python modules
         run: python -m compileall -q app.py altron tests
       - name: Check dashboard JavaScript syntax
-        run: node --check altron_dashboard.js
+        run: |
+          for file in altron_dashboard.js ultron_frontend.js sentinel_controls.js sentinel_soc.js; do
+            echo "Checking $file"
+            node --check "$file"
+          done
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
