@@ -38,7 +38,7 @@ class PcapAnalyzerTests(unittest.TestCase):
             packets = [
                 Ether()/IP(src="198.51.100.10", dst="203.0.113.20")/TCP(sport=40000, dport=443, flags="S"),
                 Ether()/IP(src="198.51.100.10", dst="203.0.113.20")/UDP(sport=53000, dport=53)/DNS(qd=DNSQR(qname="example.com")),
-                Ether()/IP(src="198.51.100.10", dst="203.0.113.20")/TCP(sport=40001, dport=80)/Raw(load=b"GET /secret?token=do-not-store HTTP/1.1\\r\\nHost: example.org\\r\\n\\r\\n"),
+                Ether()/IP(src="198.51.100.10", dst="203.0.113.20")/TCP(sport=40001, dport=80, flags="PA")/Raw(load=b"GET /secret?token=do-not-store HTTP/1.1\\r\\nHost: example.org\\r\\n\\r\\n"),
             ]
             wrpcap(str(capture), packets)
             result = PcapAnalyzer(root).analyze("sample.pcap")
