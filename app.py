@@ -56,6 +56,7 @@ from altron.protection import ProtectionPlanner
 from altron.redteam import RedTeamScope, PassiveWebAssessment
 from altron.threat_intel import ThreatIntelStore
 from altron.assistant import AltronTaskAssistant
+from altron.network_policy import is_protected_address
 
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -863,21 +864,13 @@ class ResponseEngine:
         never considered safe candidates for an automatic block.
         """
         try:
-            addr = ipaddress.ip_address(ip)
-        except ValueError:
-            return True
-        networks = list(self._wl)
-        try:
             configured = self._protected_networks()
         except Exception as exc:
             log.error("[PROTECTION] Could not load protected networks: %s", exc)
             return True
-        for cidr in configured or ():
-            try:
-                networks.append(ipaddress.ip_network(str(cidr), strict=False))
-            except ValueError:
-                log.warning("[PROTECTION] Ignoring invalid protected network: %r", cidr)
-        return any(addr.version == net.version and addr in net for net in networks)
+        networks = list(configured or ())
+        networks.extend(str(network) for network in self._wl)
+        return is_protected_address(ip, networks, fail_closed=True)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
