@@ -15,7 +15,8 @@ class AltronTaskAssistant:
     INTENTS = {"capabilities", "investigate_latest", "correlation_latest",
                "evidence_manifest", "forensic_timeline",
                "redteam_scope_plan", "redteam_add_scope", "redteam_passive_https",
-               "threat_lookup", "protection_plan", "soc_guidance"}
+               "threat_lookup", "threat_lookup_live", "pcap_analysis",
+               "host_snapshot", "protection_plan", "soc_guidance"}
 
     def __init__(self, settings_getter, brain, evidence, threat_intel, scope, protection,
                  pcap_analyzer=None, host_intel=None, threat_provider=None):
