@@ -484,7 +484,7 @@ class FileIntegrityMonitor:
                         walk_errors = []
                         for current, dirs, files in os.walk(
                             resolved, followlinks=False,
-                            onerror=lambda error: walk_errors.append(str(error)[:160)
+                            onerror=lambda error: walk_errors.append(str(error)[:160])
                         ):
                             linked_dirs = [name for name in dirs
                                            if (Path(current) / name).is_symlink()]
