@@ -70,9 +70,10 @@ For an opt-in deployment, set enabled to true and add only the exact
 directories the operator intends to monitor. Do not add a filesystem root or
 broad home directory unless that scope is explicitly intended and understood.
 
-The agent accepts only relative paths beneath configured roots. It rejects
-parent traversal, symbolic links, non-regular files, oversized files and
-unstable files that change while being hashed. Each scan is limited to 50
+The agent accepts only relative paths beneath configured roots. An explicit
+request can use the form “file integrity scan paths: relative/path,other/path”.
+It rejects parent traversal, symbolic links, non-regular files, oversized files
+and unstable files that change while being hashed. Each scan is limited to 50
 requested paths, 1,000 files, 5,000 directories, depth 32 and 50 MB per file
 at the hard maximum. Total bytes hashed per scan are capped at 512 MB (100 MB
 default); defaults are lower (500 files and 10 MB per file).
