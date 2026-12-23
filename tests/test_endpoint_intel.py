@@ -1,10 +1,13 @@
 import json
 import os
+import socket
 import tempfile
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 from pathlib import Path
 
-from altron.endpoint_intel import EndpointEventStore, FileIntegrityMonitor
+from altron.endpoint_intel import EndpointEventStore, EndpointIntelligence, FileIntegrityMonitor
 
 
 def process(pid, name, status="running", created_at=None):
@@ -82,6 +85,33 @@ class EndpointProcessHistoryTests(unittest.TestCase):
             ]))
             self.assertEqual(len(result["new_processes"]), 1)
             self.assertEqual(len(result["ended_processes"]), 1)
+
+
+class EndpointNetworkSnapshotTests(unittest.TestCase):
+    def test_socket_inventory_is_bounded_and_contains_metadata_only(self):
+        try:
+            import psutil
+        except ImportError:
+            self.skipTest("psutil is not installed")
+        with tempfile.TemporaryDirectory() as directory:
+            store = EndpointEventStore(str(Path(directory) / "endpoint.sqlite3"))
+            connection = SimpleNamespace(
+                family=socket.AF_INET,
+                type=socket.SOCK_STREAM,
+                laddr=SimpleNamespace(ip="127.0.0.1", port=8080),
+                raddr=SimpleNamespace(ip="203.0.113.8", port=443),
+                status="ESTABLISHED",
+                pid=123,
+            )
+            with patch("psutil.net_connections", return_value=[connection, connection]):
+                result = EndpointIntelligence(None, store).network_snapshot(limit=1)
+        self.assertTrue(result["available"])
+        self.assertTrue(result["truncated"])
+        self.assertEqual(result["total_connections"], 2)
+        self.assertEqual(len(result["connections"]), 1)
+        self.assertEqual(result["connections"][0]["remote_address"], "203.0.113.8")
+        self.assertEqual(result["connections"][0]["pid"], 123)
+        self.assertNotIn("cmdline", json.dumps(result).lower())
 
 
 class FileIntegrityTests(unittest.TestCase):
