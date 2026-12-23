@@ -33,6 +33,8 @@ logs/ultron_endpoint.sqlite3.
 - Truncated, inaccessible or malformed snapshots do not update the baseline
   and do not create exit claims.
 - History is limited to 10,000 events and 30 days.
+- File-integrity baselines are capped at 20,000 files and 2,000 scan scopes;
+  capacity exhaustion is reported and suppresses deletion claims.
 - The database is owner-readable/writable on POSIX systems where supported.
 
 The process scan is operator-triggered. This phase does not install a daemon or
