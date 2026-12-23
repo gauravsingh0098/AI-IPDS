@@ -9,5 +9,6 @@ from .network_policy import is_protected_address
 from .pcap import PcapAnalyzer
 from .host_intel import HostTelemetryCollector
 from .threat_intel_providers import VirusTotalProvider
+from .case_memory import CaseMemoryStore
 
-__all__ = ["AltronBrain", "AltronPolicy", "EvidenceVault", "HoneyPortManager", "IncidentStore", "CorrelationEngine", "CorrelationStore", "is_protected_address", "PcapAnalyzer", "HostTelemetryCollector", "VirusTotalProvider"]
+__all__ = ["AltronBrain", "AltronPolicy", "EvidenceVault", "HoneyPortManager", "IncidentStore", "CorrelationEngine", "CorrelationStore", "is_protected_address", "PcapAnalyzer", "HostTelemetryCollector", "VirusTotalProvider", "CaseMemoryStore"]
