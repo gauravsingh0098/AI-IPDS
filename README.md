@@ -614,7 +614,7 @@ Re-download from MaxMind with a fresh license key. Free accounts require re-down
 **Fix**:
 1. Ensure `PyQt6-WebEngine` is installed: `pip install PyQt6-WebEngine`
 2. Check that `dashboard.html` is in the same directory as `app.py`
-3. Run from the `NIPDS-pro-Application/` directory, not a subdirectory
+3. Run from the `AI-IPDS/` directory, not a subdirectory
 
 ---
 
