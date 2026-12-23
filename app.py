@@ -1105,7 +1105,8 @@ class IPDSWindow(QMainWindow):
             if isinstance(paths, str):
                 paths = [paths]
             return self.altron_endpoint_intel.scan_files(
-                paths, args.get("max_files", 500), args.get("max_file_bytes", 10000000))
+                paths, args.get("max_files", 500), args.get("max_file_bytes", 10000000),
+                args.get("max_total_bytes", 100000000))
 
         self.altron_agent = UltronAgentRuntime(self.sentinel_settings.get, [
             AgentTool("get_capabilities", "Read ULTRON capabilities and current incident counters.",
@@ -1142,7 +1143,7 @@ class IPDSWindow(QMainWindow):
                       optional=("limit",)),
             AgentTool("file_integrity_scan", "Only after an explicit operator request, hash requested relative paths under configured integrity roots; never reads file contents into model context.",
                       _agent_file_integrity_scan,
-                      required=("paths",), optional=("max_files", "max_file_bytes")),
+                      required=("paths",), optional=("max_files", "max_file_bytes", "max_total_bytes")),
             AgentTool("endpoint_history", "Read bounded persistent endpoint process and file-integrity event history.",
                       lambda args: self.altron_endpoint_intel.history(args.get("limit", 100), args.get("event_type")),
                       optional=("limit", "event_type")),
