@@ -230,6 +230,16 @@ class FileIntegrityTests(unittest.TestCase):
         finally:
             EndpointEventStore.MAX_BASELINE_FILES = original
 
+    def test_integrity_root_rejects_symlinked_parent_components(self):
+        real_root = Path(self.temp.name) / "real-root"
+        (real_root / "nested").mkdir(parents=True)
+        alias = Path(self.temp.name) / "alias-root"
+        alias.symlink_to(real_root, target_is_directory=True)
+        monitor = FileIntegrityMonitor(
+            self.store, [str(alias / "nested")], enabled=True
+        )
+        self.assertEqual(monitor.roots, [])
+
     def test_config_requires_explicit_enablement_and_roots(self):
         config = Path(self.temp.name) / "integrity.json"
         config.write_text(json.dumps({
