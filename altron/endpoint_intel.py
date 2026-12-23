@@ -307,7 +307,7 @@ class EndpointEventStore:
                         key = row["file_key"]
                         in_scope = False
                         for prefix, is_directory in scopes:
-                            if (key.startswith(prefix + "/") if is_directory else key == prefix):
+                            if (key.startswith(prefix) if is_directory else key == prefix):
                                 in_scope = True
                                 break
                         if in_scope and key not in seen:
@@ -455,7 +455,7 @@ class FileIntegrityMonitor:
         for raw in paths:
             try:
                 relative = PurePosixPath(str(raw).replace("\\", "/"))
-                if relative.is_absolute() or not relative.parts or any(
+                if relative.is_absolute() or (not relative.parts and str(raw).strip() not in (".", "./")) or any(
                     part in ("..", "") for part in relative.parts
                 ):
                     raise ValueError("Paths must be relative and cannot contain parent traversal.")
@@ -479,8 +479,8 @@ class FileIntegrityMonitor:
                         candidates[(root_id, resolved)] = (root, root_id)
                     elif resolved.is_dir():
                         found = True
-                        prefix = relative.as_posix()
-                        scopes.append((root_id + ":" + prefix, True))
+                        prefix = root_id + ":" + (relative.as_posix() + "/" if relative.parts else "")
+                        scopes.append((prefix, True))
                         walk_errors = []
                         for current, dirs, files in os.walk(
                             resolved, followlinks=False,
