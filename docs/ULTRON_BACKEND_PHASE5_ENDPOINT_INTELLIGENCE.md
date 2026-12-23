@@ -73,8 +73,9 @@ broad home directory unless that scope is explicitly intended and understood.
 The agent accepts only relative paths beneath configured roots. It rejects
 parent traversal, symbolic links, non-regular files, oversized files and
 unstable files that change while being hashed. Each scan is limited to 50
-requested paths, 1,000 files and 50 MB per file at the hard maximum; defaults
-are lower (500 files and 10 MB per file).
+requested paths, 1,000 files, 5,000 directories, depth 32 and 50 MB per file
+at the hard maximum. Total bytes hashed per scan are capped at 512 MB (100 MB
+default); defaults are lower (500 files and 10 MB per file).
 
 Only SHA-256, file size, relative opaque file key and event timestamps are
 stored. File contents are never stored or returned to the model. New,
