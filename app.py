@@ -1094,6 +1094,19 @@ class IPDSWindow(QMainWindow):
                     "reversible": proposal.reversible, "reason": proposal.reason,
                     "execution": "plan_only_no_system_change"}
 
+        def _agent_file_integrity_scan(args):
+            request_text = getattr(self, "_altron_active_task_request", "").lower()
+            explicit = any(term in request_text for term in (
+                "file integrity", "integrity scan", "hash files", "verify file integrity",
+            ))
+            if not explicit:
+                raise ValueError("File-integrity scans require an explicit operator request.")
+            paths = args["paths"]
+            if isinstance(paths, str):
+                paths = [paths]
+            return self.altron_endpoint_intel.scan_files(
+                paths, args.get("max_files", 500), args.get("max_file_bytes", 10000000))
+
         self.altron_agent = UltronAgentRuntime(self.sentinel_settings.get, [
             AgentTool("get_capabilities", "Read ULTRON capabilities and current incident counters.",
                       lambda args: self.altron_brain.status()),
@@ -1127,8 +1140,8 @@ class IPDSWindow(QMainWindow):
             AgentTool("endpoint_network_snapshot", "Collect bounded read-only TCP/UDP socket metadata; no payloads or host changes.",
                       lambda args: self.altron_endpoint_intel.network_snapshot(args.get("limit", 250)),
                       optional=("limit",)),
-            AgentTool("file_integrity_scan", "Hash only explicitly requested relative paths under configured integrity roots; never reads file contents into model context.",
-                      lambda args: self.altron_endpoint_intel.scan_files(args["paths"], args.get("max_files", 500), args.get("max_file_bytes", 10000000)),
+            AgentTool("file_integrity_scan", "Only after an explicit operator request, hash requested relative paths under configured integrity roots; never reads file contents into model context.",
+                      _agent_file_integrity_scan,
                       required=("paths",), optional=("max_files", "max_file_bytes")),
             AgentTool("endpoint_history", "Read bounded persistent endpoint process and file-integrity event history.",
                       lambda args: self.altron_endpoint_intel.history(args.get("limit", 100), args.get("event_type")),
