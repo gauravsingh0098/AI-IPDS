@@ -37,7 +37,7 @@
 ### What IPDS Pro Does
 
 **Real-Time Packet Inspection**
-Every packet flowing through your network interface is intercepted by Scapy and passed through the detection engine. Packet headers, payloads, ports, and flags are all analyzed within milliseconds.
+On Linux, `dumpcap` captures packets and streams PCAPNG data into Scapy for inspection. On Windows, the application uses Scapy's capture path. Packet headers, payloads, ports, and flags are analyzed by the detection engine.
 
 **IDS Mode (Detection)**
 In IDS mode, IPDS watches traffic silently and logs every suspicious match. Alerts are displayed in the live dashboard with full packet details, signature matches, severity levels, and source attribution.
@@ -62,7 +62,7 @@ A full-featured desktop GUI — built with PyQt6 and an embedded WebEngine brows
 
 | Feature | Details |
 |---|---|
-| **Live Packet Capture** | Scapy-based sniffer on any interface; BPF kernel-level pre-filter for efficiency |
+| **Live Packet Capture** | Linux `dumpcap` → Scapy PCAPNG stream; Windows Scapy capture; BPF filtering |
 | **20 Built-in Signatures** | SQLi, XSS, CMDi, Directory Traversal, DoS, Brute Force |
 | **Multi-Condition Signatures** | Context-aware rules reduce false positives (payload length gates, port specificity) |
 | **HTTP Protocol Awareness** | Full HTTP method / path / header / body parsing for accurate layer-7 detection |
@@ -137,8 +137,9 @@ detection and response engine.
   shell, firewall, scanning, or arbitrary tool access. AI recommendations do
   not independently execute firewall actions.
 
-See [SENTINEL_UPGRADE.md](SENTINEL_UPGRADE.md) for setup, settings, limitations,
-and troubleshooting.
+See [ALTRON Architecture](docs/ALTRON_ARCHITECTURE.md) and the
+[SOC Operations Playbook](docs/SOC_OPERATIONS_PLAYBOOK.md) for current architecture,
+operational boundaries and safety guidance.
 
 ---
 
@@ -173,14 +174,14 @@ Scapy requires **Npcap** for raw packet capture on Windows. WinPcap will **not**
 2. Install with **"WinPcap API-compatible Mode"** checked
 3. Reboot if prompted
 
-> **Linux users**: No extra driver needed — root privileges grant raw socket access directly.
+> **Linux users**: Install `dumpcap` (usually provided by the `wireshark`/`wireshark-common` package). The application streams its capture into Scapy; configure dumpcap capture permissions rather than launching the entire GUI as root.
 
 ---
 
 ### Step 3 — Python Dependencies
 
 ```bash
-cd NIPDS-pro-Application
+cd AI-IPDS
 pip install -r requirements.txt
 ```
 
@@ -206,7 +207,7 @@ pip install -r requirements.txt --break-system-packages
 | `psutil` | CPU and memory telemetry |
 | `GPUtil` / `nvidia-ml-py` | Optional NVIDIA GPU telemetry |
 
-Sentinel AI uses the local Ollama HTTP API; no Python Ollama SDK or cloud API key is required. See [SENTINEL_UPGRADE.md](SENTINEL_UPGRADE.md).
+AI provider setup and safety boundaries are documented in the ULTRON sections below and in `docs/ALTRON_ARCHITECTURE.md`.
 
 ---
 
@@ -267,7 +268,7 @@ Download the **MaxMind DB binary** format (`.mmdb`) for both.
 Create a `geoip/` folder inside your project directory and place both `.mmdb` files there:
 
 ```
-NIPDS-pro-Application/
+AI-IPDS/
 └── geoip/
     ├── GeoLite2-City.mmdb
     └── GeoLite2-ASN.mmdb
@@ -283,7 +284,7 @@ When you launch IPDS Pro, the GeoIP Intelligence section inside **Overview** pop
 
 ## ▶️ Running the Tool
 
-> **Important**: Raw packet capture requires elevated privileges on all operating systems.
+ > **Important**: Packet capture requires appropriate OS permissions. On Linux, the app uses `dumpcap`; on Windows, run with the required capture permissions.
 
 ### Windows — Run as Administrator
 
@@ -293,17 +294,16 @@ python app.py
 
 > Right-click your terminal and select **"Run as Administrator"** before executing.
 
-### Linux / macOS — Run as Root
+### Linux — Run as a normal user after configuring dumpcap
+
+Install `dumpcap`, then grant the capture binary the required capabilities (distribution policy may instead use the `wireshark` group):
 
 ```bash
-sudo python3 app.py
+sudo setcap cap_net_admin,cap_net_raw+eip "$(command -v dumpcap)"
+python3 app.py
 ```
 
-> On Linux, you can alternatively grant Scapy capabilities to avoid full root:
-> ```bash
-> sudo setcap cap_net_raw=eip $(which python3)
-> python3 app.py
-> ```
+Do not run the full PyQt application with `sudo` unless you have a specific, understood reason. macOS capture permissions are platform-specific and are not covered by the Linux `dumpcap` instructions.
 
 ---
 
@@ -515,14 +515,13 @@ NIPDS-pro-Application/
 ├── signatures_improved.py     ← Signature engine and per-IP threat scoring
 ├── geo_intelligence.py        ← GeoIP lookup, tracking and persistence
 ├── sentinel_agents.py         ← Local Ollama investigation pipeline
-├── sentinel_behavior.py       ← Bounded deterministic traffic-behaviour alerts
-├── sentinel_suricata.py       ← Read-only Suricata EVE ingestion
 ├── sentinel_settings.py       ← Validated local Sentinel policy settings
 ├── sentinel_controls.js       ← Sentinel settings UI
 ├── sentinel_soc.js            ← SOC command center and investigation stream
 ├── requirements.txt           ← Required Python packages
-├── SENTINEL_UPGRADE.md        ← Sentinel architecture and setup notes
-├── tests/                     ← Unit tests for Sentinel modules
+├── altron/                    ← ALTRON intelligence, triage, policy and response modules
+├── docs/                      ← Architecture, operations and implementation notes
+├── tests/                     ← Unit and safety regression tests
 ├── .github/workflows/         ← Python, JavaScript and unit-test CI
 │
 ├── geoip/                     ← Local MaxMind .mmdb files (ignored by Git)
@@ -823,35 +822,6 @@ This project is created for **educational and research purposes**. Use only on n
 ---
 
 *Built with Python, Scapy, PyQt6, MaxMind GeoLite2, and SQLite.*
-
-
-## ULTRON NVIDIA NIM setup
-
-ULTRON supports NVIDIA NIM hosted inference through the OpenAI-compatible
-`https://integrate.api.nvidia.com/v1/chat/completions` endpoint. The default
-model is `nvidia/nemotron-3.5-lightning-30b-a3b`. NVIDIA model availability
-and access can change; select a currently enabled model in
-`config/sentinel_settings.json` using the `nvidia_model` setting.
-
-1. Create an API key at https://build.nvidia.com/settings.
-2. Set it in the same terminal used to launch IPDS; do not put it in source
-   code or the JSON settings file:
-
-   ```bash
-   read -rsp "NVIDIA API key: " NVIDIA_API_KEY
-   export NVIDIA_API_KEY
-   echo
-   python app.py
-   ```
-
-The `ai_provider` setting accepts `auto`, `nvidia`, or `ollama`.
-`auto` tries NVIDIA when `NVIDIA_API_KEY` is present and falls back to
-local Ollama if NVIDIA is unavailable. `ollama` keeps inference local.
-The API key is read from the process environment and is never persisted by
-the application. ULTRON's intent allowlist and deterministic policy gates
-remain authoritative; model output cannot execute commands or approve
-high-impact actions. Requests sent to NVIDIA leave the local machine, so
-send only appropriately redacted, non-sensitive task context.
 
 
 ## ULTRON NVIDIA NIM setup
