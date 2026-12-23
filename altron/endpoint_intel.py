@@ -408,6 +408,8 @@ class FileIntegrityMonitor:
     """Hash files only under explicit roots and only for explicitly requested paths."""
 
     MAX_ROOTS = 20
+    MAX_DIRECTORIES = 5000
+    MAX_DEPTH = 32
 
     def __init__(self, store, allowed_roots=None, enabled=False):
         self.store = store
@@ -483,13 +485,15 @@ class FileIntegrityMonitor:
             os.close(fd)
         return digest.hexdigest(), total
 
-    def scan(self, paths, max_files=500, max_file_bytes=10_000_000):
+    def scan(self, paths, max_files=500, max_file_bytes=10_000_000,
+             max_total_bytes=100_000_000):
         if not isinstance(paths, (list, tuple)) or not paths:
             raise ValueError("Provide one or more relative paths under an enabled integrity root.")
         if len(paths) > 50:
             raise ValueError("At most 50 paths may be requested per scan.")
         max_files = max(1, min(1000, _safe_int(max_files, 500)))
         max_file_bytes = max(1024, min(50_000_000, _safe_int(max_file_bytes, 10_000_000)))
+        max_total_bytes = max(1_000_000, min(512_000_000, _safe_int(max_total_bytes, 100_000_000)))
         if not self.enabled or not self.roots:
             return {"available": False, "enabled": False, "scanned_files": 0,
                     "changes": [], "rejected": [],
@@ -528,10 +532,16 @@ class FileIntegrityMonitor:
                         prefix = root_id + ":" + (relative.as_posix() + "/" if relative.parts else "")
                         scopes.append((prefix, True))
                         walk_errors = []
+                        directories_seen = 0
                         for current, dirs, files in os.walk(
                             resolved, followlinks=False,
                             onerror=lambda error: walk_errors.append(str(error)[:160])
                         ):
+                            directories_seen += 1
+                            depth = len(Path(current).relative_to(resolved).parts)
+                            if directories_seen > self.MAX_DIRECTORIES or (depth >= self.MAX_DEPTH and dirs):
+                                truncated = True
+                                break
                             linked_dirs = [name for name in dirs
                                            if (Path(current) / name).is_symlink()]
                             if linked_dirs:
@@ -571,11 +581,22 @@ class FileIntegrityMonitor:
             candidates = dict(list(candidates.items())[:max_files])
             truncated = True
 
+        bytes_hashed = 0
         for (_root_id, path), (root, root_id) in candidates.items():
             try:
                 self._check_components(root, path)
                 relative = path.relative_to(root).as_posix()
-                digest, size = self._hash_file(path, max_file_bytes)
+                current_size = path.stat(follow_symlinks=False).st_size
+                if current_size > max_file_bytes:
+                    raise ValueError("File exceeds the configured per-file size limit.")
+                remaining = max_total_bytes - bytes_hashed
+                if current_size > remaining:
+                    truncated = True
+                    rejected.append({"path": relative[:240],
+                                     "reason": "Total scan byte budget reached."})
+                    break
+                digest, size = self._hash_file(path, min(max_file_bytes, remaining))
+                bytes_hashed += size
                 observations.append({
                     "file_key": root_id + ":" + relative,
                     "sha256": digest,
@@ -596,7 +617,11 @@ class FileIntegrityMonitor:
             "baseline_capacity_reached": stored["capacity_reached"],
             "changes": stored["changes"],
             "rejected": rejected[:100],
-            "limits": {"max_files": max_files, "max_file_bytes": max_file_bytes},
+            "bytes_hashed": bytes_hashed,
+            "limits": {"max_files": max_files, "max_file_bytes": max_file_bytes,
+                       "max_total_bytes": max_total_bytes,
+                       "max_directories": self.MAX_DIRECTORIES,
+                       "max_depth": self.MAX_DEPTH},
             "coverage": "Only explicitly requested paths beneath configured roots were examined.",
             "raw_file_contents_exposed": False,
             "raw_file_contents_persisted": False,
@@ -682,8 +707,9 @@ class EndpointIntelligence:
             ],
         }
 
-    def scan_files(self, paths, max_files=500, max_file_bytes=10_000_000):
-        return self.integrity_monitor.scan(paths, max_files, max_file_bytes)
+    def scan_files(self, paths, max_files=500, max_file_bytes=10_000_000,
+                   max_total_bytes=100_000_000):
+        return self.integrity_monitor.scan(paths, max_files, max_file_bytes, max_total_bytes)
 
     def history(self, limit=100, event_type=None):
         return self.store.history(limit, event_type)
