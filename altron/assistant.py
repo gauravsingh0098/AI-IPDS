@@ -16,16 +16,20 @@ class AltronTaskAssistant:
                "evidence_manifest", "forensic_timeline",
                "redteam_scope_plan", "redteam_add_scope", "redteam_passive_https",
                "threat_lookup", "threat_lookup_live", "pcap_analysis",
-               "host_snapshot", "host_process_delta", "protection_plan", "soc_guidance"}
+               "host_snapshot", "host_process_delta", "endpoint_process_scan",
+               "endpoint_network_snapshot", "file_integrity_scan", "endpoint_history",
+               "protection_plan", "soc_guidance"}
 
     def __init__(self, settings_getter, brain, evidence, threat_intel, scope, protection,
-                 pcap_analyzer=None, host_intel=None, threat_provider=None):
+                 pcap_analyzer=None, host_intel=None, threat_provider=None,
+                 endpoint_intel=None):
         self.settings_getter = settings_getter
         self.brain, self.evidence, self.threat_intel = brain, evidence, threat_intel
         self.scope, self.protection = scope, protection
         self.pcap_analyzer = pcap_analyzer
         self.host_intel = host_intel
         self.threat_provider = threat_provider
+        self.endpoint_intel = endpoint_intel
         self.passive_assessment = PassiveWebAssessment(scope)
 
     def _classify(self, request):
@@ -82,6 +86,16 @@ class AltronTaskAssistant:
                 domain = ""
             elif "host snapshot" in lower or "process inventory" in lower or "process list" in lower:
                 intent, argument, domain = "host_snapshot", "", ""
+            elif "file integrity" in lower or "integrity scan" in lower:
+                intent, domain = "file_integrity_scan", ""
+                match = re.search(r"(?:paths?|files?)\s*:\s*(.+)$", request, re.I)
+                argument = match.group(1) if match else ""
+            elif "endpoint history" in lower or "process history" in lower:
+                intent, argument, domain = "endpoint_history", "", ""
+            elif "network connection" in lower or "socket inventory" in lower or "network sockets" in lower:
+                intent, argument, domain = "endpoint_network_snapshot", "", ""
+            elif "endpoint process" in lower or "persistent process scan" in lower:
+                intent, argument, domain = "endpoint_process_scan", "", ""
             elif "process change" in lower or "new process" in lower or "process delta" in lower:
                 intent, argument, domain = "host_process_delta", "", ""
             elif "live threat" in lower or "virustotal" in lower:
@@ -149,6 +163,25 @@ class AltronTaskAssistant:
             if self.host_intel is None:
                 raise RuntimeError("Host inventory is not configured.")
             result = self.host_intel.collect_process_delta()
+        elif intent == "endpoint_process_scan":
+            if self.endpoint_intel is None:
+                raise RuntimeError("Persistent endpoint intelligence is not configured.")
+            result = self.endpoint_intel.scan_processes()
+        elif intent == "endpoint_network_snapshot":
+            if self.endpoint_intel is None:
+                raise RuntimeError("Persistent endpoint intelligence is not configured.")
+            result = self.endpoint_intel.network_snapshot()
+        elif intent == "file_integrity_scan":
+            if self.endpoint_intel is None:
+                raise RuntimeError("Persistent endpoint intelligence is not configured.")
+            paths = [item.strip() for item in argument.split(",") if item.strip()]
+            if not paths:
+                raise ValueError("Provide relative paths under an explicitly configured integrity root, using 'paths: path1,path2'.")
+            result = self.endpoint_intel.scan_files(paths)
+        elif intent == "endpoint_history":
+            if self.endpoint_intel is None:
+                raise RuntimeError("Persistent endpoint intelligence is not configured.")
+            result = self.endpoint_intel.history()
         elif intent == "threat_lookup_live":
             if self.threat_provider is None:
                 raise RuntimeError("Live threat intelligence is not configured.")
