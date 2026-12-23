@@ -508,7 +508,7 @@ The EVE JSONL format is directly ingestible by:
 ## 📁 File Structure
 
 ```
-NIPDS-pro-Application/
+AI-IPDS/
 │
 ├── app.py                     ← PyQt6 application, capture, detection and response
 ├── dashboard.html             ← Embedded SOC dashboard (GeoIP is inside Overview)
@@ -517,15 +517,19 @@ NIPDS-pro-Application/
 ├── sentinel_agents.py         ← Local Ollama investigation pipeline
 ├── sentinel_settings.py       ← Validated local Sentinel policy settings
 ├── sentinel_controls.js       ← Sentinel settings UI
-├── sentinel_soc.js            ← SOC command center and investigation stream
-├── requirements.txt           ← Required Python packages
+├── sentinel_soc.js            ← Existing SOC command-center integration
+├── altron_dashboard.js        ← ALTRON dashboard integration script
+├── ultron_frontend.*          ← Retained frontend support assets
+├── ultron_soc_command_center.*← Retained SOC command-center assets
+├── requirements.txt           ← Python runtime dependencies
+├── config/                    ← Tracked safe examples; local policy/settings stay untracked
 ├── altron/                    ← ALTRON intelligence, triage, policy and response modules
 ├── docs/                      ← Architecture, operations and implementation notes
 ├── tests/                     ← Unit and safety regression tests
-├── .github/workflows/         ← Python, JavaScript and unit-test CI
+├── .github/workflows/         ← Automated validation workflows
 │
 ├── geoip/                     ← Local MaxMind .mmdb files (ignored by Git)
-└── logs/                      ← Local runtime logs and SQLite database (ignored by Git)
+└── logs/                      ← Local runtime logs and SQLite databases (ignored by Git)
 ```
 
 ---
