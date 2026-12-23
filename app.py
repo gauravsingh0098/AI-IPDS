@@ -62,6 +62,7 @@ from altron.action_approvals import ActionApprovalService
 from altron.pcap import PcapAnalyzer
 from altron.host_intel import HostTelemetryCollector
 from altron.threat_intel_providers import VirusTotalProvider
+from altron.endpoint_intel import EndpointEventStore, FileIntegrityMonitor, EndpointIntelligence
 
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -1060,6 +1061,11 @@ class IPDSWindow(QMainWindow):
         self.altron_threat_intel = ThreatIntelStore()
         self.altron_pcap_analyzer = PcapAnalyzer(self.altron_evidence.root)
         self.altron_host_intel = HostTelemetryCollector()
+        self.altron_endpoint_store = EndpointEventStore()
+        self.altron_integrity_monitor = FileIntegrityMonitor.from_config(
+            self.altron_endpoint_store, "config/ultron_integrity_roots.json")
+        self.altron_endpoint_intel = EndpointIntelligence(
+            self.altron_host_intel, self.altron_endpoint_store, self.altron_integrity_monitor)
         self.altron_threat_provider = VirusTotalProvider()
         self.altron_redteam_scope = RedTeamScope(self.altron_policy.get().get("redteam_scope", []))
         self.altron_redteam = PassiveWebAssessment(self.altron_redteam_scope)
@@ -1067,7 +1073,8 @@ class IPDSWindow(QMainWindow):
             self.sentinel_settings.get, self.altron_brain, self.altron_evidence,
             self.altron_threat_intel, self.altron_redteam_scope, self.altron_protection,
             pcap_analyzer=self.altron_pcap_analyzer, host_intel=self.altron_host_intel,
-            threat_provider=self.altron_threat_provider)
+            threat_provider=self.altron_threat_provider,
+            endpoint_intel=self.altron_endpoint_intel)
 
         def _agent_live_lookup(args):
             request_text = getattr(self, "_altron_active_task_request", "").lower()
@@ -1086,6 +1093,20 @@ class IPDSWindow(QMainWindow):
                     "approval_required": proposal.approval_required,
                     "reversible": proposal.reversible, "reason": proposal.reason,
                     "execution": "plan_only_no_system_change"}
+
+        def _agent_file_integrity_scan(args):
+            request_text = getattr(self, "_altron_active_task_request", "").lower()
+            explicit = any(term in request_text for term in (
+                "file integrity", "integrity scan", "hash files", "verify file integrity",
+            ))
+            if not explicit:
+                raise ValueError("File-integrity scans require an explicit operator request.")
+            paths = args["paths"]
+            if isinstance(paths, str):
+                paths = [paths]
+            return self.altron_endpoint_intel.scan_files(
+                paths, args.get("max_files", 500), args.get("max_file_bytes", 10000000),
+                args.get("max_total_bytes", 100000000))
 
         self.altron_agent = UltronAgentRuntime(self.sentinel_settings.get, [
             AgentTool("get_capabilities", "Read ULTRON capabilities and current incident counters.",
@@ -1114,6 +1135,18 @@ class IPDSWindow(QMainWindow):
             AgentTool("host_process_delta", "Compare the current bounded process inventory with the previous in-memory snapshot; analysis only.",
                       lambda args: self.altron_host_intel.collect_process_delta(args.get("limit", 100)),
                       optional=("limit",)),
+            AgentTool("endpoint_process_scan", "Persist process start, exit and status observations only when consecutive complete host snapshots are available.",
+                      lambda args: self.altron_endpoint_intel.scan_processes(args.get("limit", 250)),
+                      optional=("limit",)),
+            AgentTool("endpoint_network_snapshot", "Collect bounded read-only TCP/UDP socket metadata; no payloads or host changes.",
+                      lambda args: self.altron_endpoint_intel.network_snapshot(args.get("limit", 250)),
+                      optional=("limit",)),
+            AgentTool("file_integrity_scan", "Only after an explicit operator request, hash requested relative paths under configured integrity roots; never reads file contents into model context.",
+                      _agent_file_integrity_scan,
+                      required=("paths",), optional=("max_files", "max_file_bytes", "max_total_bytes")),
+            AgentTool("endpoint_history", "Read bounded persistent endpoint process and file-integrity event history.",
+                      lambda args: self.altron_endpoint_intel.history(args.get("limit", 100), args.get("event_type")),
+                      optional=("limit", "event_type")),
             AgentTool("propose_protection", "Return a protection proposal only; never execute a response.",
                       _agent_protection_plan, required=("domain",), optional=("reason",)),
         ])
