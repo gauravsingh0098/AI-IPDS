@@ -36,6 +36,8 @@ class EndpointEventStore:
     """Bounded SQLite state for process and file-integrity observations."""
 
     MAX_EVENTS = 10000
+    MAX_BASELINE_FILES = 20000
+    MAX_INTEGRITY_SCOPES = 2000
     RETENTION_DAYS = 30
 
     def __init__(self, path="logs/ultron_endpoint.sqlite3"):
@@ -270,6 +272,10 @@ class EndpointEventStore:
             db = self._connect()
             try:
                 db.execute("BEGIN IMMEDIATE")
+                baseline_count = int(db.execute(
+                    "SELECT COUNT(*) FROM integrity_baseline"
+                ).fetchone()[0])
+                capacity_skipped = 0
                 uninitialized_scopes = set()
                 for scope_key in scope_keys:
                     exists = db.execute(
@@ -284,6 +290,9 @@ class EndpointEventStore:
                         "SELECT sha256, size_bytes, first_seen FROM integrity_baseline WHERE file_key=?",
                         (key,),
                     ).fetchone()
+                    if old is None and baseline_count >= self.MAX_BASELINE_FILES:
+                        capacity_skipped += 1
+                        continue
                     if old is None:
                         in_new_scope = any(
                             (key.startswith(prefix) if is_directory else key == prefix)
@@ -310,6 +319,8 @@ class EndpointEventStore:
                              last_seen=excluded.last_seen""",
                         (key, item["sha256"], int(item["size_bytes"]), first_seen, observed_at),
                     )
+                    if old is None:
+                        baseline_count += 1
                     if event_type not in ("unchanged", "baseline"):
                         detail = {"file_key": key, "old_sha256": old_hash,
                                   "new_sha256": item["sha256"],
@@ -318,7 +329,18 @@ class EndpointEventStore:
                         events.append(event)
                         changes.append(event)
 
-                if complete:
+                scope_count = int(db.execute(
+                    "SELECT COUNT(*) FROM integrity_scopes"
+                ).fetchone()[0])
+                new_scope_keys = [key for key in set(scope_keys) if key not in uninitialized_scopes]
+                # uninitialized_scopes contains scopes absent from the database;
+                # retain that exact set for the bounded capacity check.
+                new_scope_count = len(uninitialized_scopes)
+                scope_capacity_reached = (
+                    scope_count + new_scope_count > self.MAX_INTEGRITY_SCOPES
+                )
+                capacity_reached = capacity_skipped > 0 or scope_capacity_reached
+                if complete and not capacity_reached:
                     for scope_key in scope_keys:
                         db.execute(
                             "INSERT OR IGNORE INTO integrity_scopes(scope_key, initialized_at) VALUES (?, ?)",
@@ -351,7 +373,10 @@ class EndpointEventStore:
                 raise
             finally:
                 db.close()
-        return {"events": events, "changes": changes, "complete": bool(complete)}
+        return {"events": events, "changes": changes,
+                "complete": bool(complete and not capacity_reached),
+                "capacity_reached": capacity_reached,
+                "capacity_skipped": capacity_skipped}
 
     def history(self, limit=100, event_type=None):
         limit = max(1, min(500, _safe_int(limit, 100)))
@@ -568,9 +593,10 @@ class FileIntegrityMonitor:
         return {
             "available": True,
             "enabled": True,
-            "scanned_files": len(observations),
+            "scanned_files": max(0, len(observations) - stored["capacity_skipped"]),
             "truncated": truncated,
-            "complete": complete,
+            "complete": stored["complete"],
+            "baseline_capacity_reached": stored["capacity_reached"],
             "changes": stored["changes"],
             "rejected": rejected[:100],
             "limits": {"max_files": max_files, "max_file_bytes": max_file_bytes},
