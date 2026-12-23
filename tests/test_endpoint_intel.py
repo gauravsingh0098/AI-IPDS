@@ -176,6 +176,19 @@ class FileIntegrityTests(unittest.TestCase):
         self.assertFalse(result["available"])
         self.assertEqual(result["scanned_files"], 0)
 
+    def test_integrity_baseline_capacity_is_bounded_and_reported(self):
+        (self.root / "a.txt").write_text("a", encoding="utf-8")
+        (self.root / "b.txt").write_text("b", encoding="utf-8")
+        original = EndpointEventStore.MAX_BASELINE_FILES
+        EndpointEventStore.MAX_BASELINE_FILES = 1
+        try:
+            result = self.monitor.scan(["."])
+            self.assertTrue(result["baseline_capacity_reached"])
+            self.assertFalse(result["complete"])
+            self.assertEqual(result["scanned_files"], 1)
+        finally:
+            EndpointEventStore.MAX_BASELINE_FILES = original
+
     def test_config_requires_explicit_enablement_and_roots(self):
         config = Path(self.temp.name) / "integrity.json"
         config.write_text(json.dumps({
