@@ -25,7 +25,7 @@
   const state = {
     alerts: [], flows: [], profiles: [], correlations: [], geo: [], blocked: [],
     incidents: [], approvals: [], altron: null, host: null, taskResult: null,
-    processResult: null, sentinel: null, sentinelProgress: [], eventCount: 0,
+    processResult: null, sentinel: null, sentinelProgress: [], eventCount: 0, detectionCount: 0, highCount: 0, flowCount: 0,
     lastEvent: null, geoRotation: 0, approvalListRequested: false, lastTaskTarget: "ultronResult"
   };
 
@@ -96,16 +96,14 @@
   }
 
   function renderKpis() {
-    const detections = state.alerts.filter(isDetection);
-    const high = detections.filter(isHigh);
     setText("kpiEvents", fmt(state.eventCount));
-    setText("kpiAlerts", fmt(detections.length));
-    setText("kpiHigh", fmt(high.length));
+    setText("kpiAlerts", fmt(state.detectionCount));
+    setText("kpiHigh", fmt(state.highCount));
     setText("kpiBlocked", fmt(state.blocked.length));
     setText("kpiFlows", fmt(state.flows.length));
     setText("kpiGeo", fmt(state.geo.length));
     setText("navThreatCount", fmt(detections.length));
-    setText("flowCount", `${fmt(state.flows.length)} records`);
+    setText("flowCount", `${fmt(state.flowCount)} records`);
     setText("blockedCount", `${fmt(state.blocked.length)} entries`);
     setText("incidentCount", `${fmt(state.incidents.length)} incidents`);
     if (state.lastEvent) {
@@ -117,7 +115,7 @@
       setText("bridgeDetail", "Live events received from AI-IPDS");
       setText("footerStatus", `Last event ${time(state.lastEvent)}`);
     }
-    setText("threatState", detections.length ? `${detections.length} DETECTION EVENTS` : "NO DETECTIONS RECEIVED");
+    setText("threatState", state.detectionCount ? `${state.detectionCount} DETECTION EVENTS` : "NO DETECTIONS RECEIVED");
   }
 
   function renderFeed() {
@@ -304,8 +302,14 @@
     setText("ultronOpenIncidents", fmt(data.open_incidents ?? data.active_incidents ?? 0));
     setText("ultronPending", fmt(data.pending_approvals ?? state.approvals.length));
     setText("ultronScopeKpi", fmt(data.redteam_scope_count ?? 0));
-    setText("ultronAutomation", data.automation_level || "assisted");
+    setText("scopeCount", fmt(data.redteam_scope_count ?? 0));
+    if ($("ultronAutomationSelect")) $("ultronAutomationSelect").value = data.automation_level || "assisted";
     setText("ultronHoneypot", data.honeypot_active ? `ACTIVE · ${(data.honeypot_ports || []).join(", ")}` : "Stopped");
+    setText("honeypotLabel", data.honeypot_active ? "Honeypot listeners active" : "Honeypot listeners stopped");
+    setText("honeypotPorts", `Loopback ports: ${(data.honeypot_ports || []).join(", ") || "not reported"}`);
+    setText("honeypotState", data.honeypot_active ? "LISTENERS ACTIVE" : "LISTENERS STOPPED");
+    $("honeypotState")?.classList.toggle("good", !!data.honeypot_active);
+    $("honeypotOrb")?.classList.toggle("active", !!data.honeypot_active);
     setText("ultronIntel", data.threat_intel || "Local IOC store");
     setText("ultronEvidence", data.evidence_root || "Configured by backend");
     setText("ultronScopeText", `${fmt(data.redteam_scope_count ?? 0)} registered targets`);
@@ -313,7 +317,7 @@
     setText("ultronDescription", enabled ? "ULTRON is enabled. Submit a supported task or review pending approvals." : "ULTRON is disabled.");
     const pill = $("ultronStatusPill");
     pill?.classList.toggle("enabled", enabled);
-    setText("ultronStatusPill", enabled ? "ENABLED" : "DISABLED");
+    if (pill) pill.innerHTML = `<i></i><span>${enabled ? "ENABLED" : "DISABLED"}</span>`;
     const honeyButton = $("ultronHoneypotButton");
     if (honeyButton) { honeyButton.disabled = !enabled; honeyButton.textContent = data.honeypot_active ? "Stop" : "Start"; }
     const overviewHoneyButton = $("honeypotToggle");
@@ -346,10 +350,12 @@
     if (!data || typeof data !== "object") return;
     boundedPush(state.alerts, data);
     state.eventCount += 1;
+    if (isDetection(data)) state.detectionCount += 1;
+    if (isHigh(data)) state.highCount += 1;
     state.lastEvent = data.timestamp || data.time || new Date().toISOString();
     renderKpis(); renderFeed(); renderAlerts(); renderProfiles();
   };
-  window.ingestFlow = (data) => { if (!data || typeof data !== "object") return; boundedPush(state.flows, data); renderNetwork(); renderKpis(); };
+  window.ingestFlow = (data) => { if (!data || typeof data !== "object") return; boundedPush(state.flows, data); state.flowCount += 1; renderNetwork(); renderKpis(); };
   window.ingestThreatProfile = (data) => {
     if (!data || typeof data !== "object") return;
     const ip = data.src_ip || data.ip;
@@ -445,6 +451,7 @@
     $("mobileMenu")?.addEventListener("click", () => $("sidebar")?.classList.toggle("open"));
     $("severityFilter")?.addEventListener("change", renderAlerts);
     $("investigateLatest")?.addEventListener("click", () => sendAltron({ action: "investigate_latest" }));
+    $("ultronAutomationSelect")?.addEventListener("change", (event) => sendAltron({ action: "set_automation", level: event.target.value }));
     $("honeypotToggle")?.addEventListener("click", () => sendAltron({ action: state.altron?.honeypot_active ? "honeypot_stop" : "honeypot_start" }));
     $("ultronHoneypotButton")?.addEventListener("click", () => sendAltron({ action: state.altron?.honeypot_active ? "honeypot_stop" : "honeypot_start" }));
     $("cmdForm")?.addEventListener("submit", (event) => {
