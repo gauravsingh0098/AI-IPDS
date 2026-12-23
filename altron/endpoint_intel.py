@@ -452,14 +452,21 @@ class FileIntegrityMonitor:
         observations, scopes, rejected = [], [], []
         candidates = {}
         truncated = False
-        for root, root_id in self.roots:
-            for raw in paths:
+        for raw in paths:
+            try:
+                relative = PurePosixPath(str(raw).replace("\\", "/"))
+                if relative.is_absolute() or not relative.parts or any(
+                    part in ("..", "") for part in relative.parts
+                ):
+                    raise ValueError("Paths must be relative and cannot contain parent traversal.")
+            except ValueError as exc:
+                rejected.append({"path": str(raw)[:240], "reason": str(exc)[:160]})
+                continue
+
+            found = False
+            root_errors = []
+            for root, root_id in self.roots:
                 try:
-                    relative = PurePosixPath(str(raw).replace("\\", "/"))
-                    if relative.is_absolute() or not relative.parts or any(
-                        part in ("..", "") for part in relative.parts
-                    ):
-                        raise ValueError("Paths must be relative and cannot contain parent traversal.")
                     candidate = root.joinpath(*relative.parts)
                     self._check_components(root, candidate)
                     resolved = candidate.resolve(strict=True)
@@ -467,12 +474,24 @@ class FileIntegrityMonitor:
                     if resolved.is_symlink():
                         raise ValueError("Symbolic links are not followed.")
                     if resolved.is_file():
+                        found = True
                         scopes.append((root_id + ":" + relative.as_posix(), False))
                         candidates[(root_id, resolved)] = (root, root_id)
                     elif resolved.is_dir():
+                        found = True
                         prefix = relative.as_posix()
                         scopes.append((root_id + ":" + prefix, True))
-                        for current, dirs, files in os.walk(resolved, followlinks=False):
+                        walk_errors = []
+                        for current, dirs, files in os.walk(
+                            resolved, followlinks=False,
+                            onerror=lambda error: walk_errors.append(str(error)[:160)
+                        ):
+                            linked_dirs = [name for name in dirs
+                                           if (Path(current) / name).is_symlink()]
+                            if linked_dirs:
+                                rejected.extend({"path": str((Path(current) / name).relative_to(root)),
+                                                 "reason": "symbolic link directory skipped"}
+                                                for name in linked_dirs[:20])
                             dirs[:] = [name for name in dirs
                                        if not (Path(current) / name).is_symlink()]
                             for name in files:
@@ -487,13 +506,21 @@ class FileIntegrityMonitor:
                                     break
                             if truncated:
                                 break
+                        if walk_errors:
+                            rejected.extend({"path": str(raw)[:240], "reason": err}
+                                            for err in walk_errors[:20])
                     else:
-                        raise ValueError("Requested path is not a regular file or directory.")
+                        root_errors.append("Requested path is not a regular file or directory.")
+                except FileNotFoundError:
+                    root_errors.append("Requested path was not found under this root.")
                 except (OSError, RuntimeError, ValueError) as exc:
-                    rejected.append({"path": str(raw)[:240], "reason": str(exc)[:160]})
+                    root_errors.append(str(exc)[:160])
+            if not found:
+                rejected.append({"path": str(raw)[:240],
+                                 "reason": (root_errors[0] if root_errors else
+                                            "Requested path was not found under any configured root.")})
             if truncated:
                 break
-
         if len(candidates) > max_files:
             candidates = dict(list(candidates.items())[:max_files])
             truncated = True
