@@ -98,19 +98,22 @@ class FileIntegrityTests(unittest.TestCase):
     def test_first_scan_baselines_and_later_scan_detects_hash_change(self):
         target = self.root / "settings.ini"
         target.write_text("mode=normal\n", encoding="utf-8")
-        first = self.monitor.scan(["settings.ini"])
+        first = self.monitor.scan(["."])
         self.assertTrue(first["complete"])
-        self.assertEqual([item["event_type"] for item in first["changes"]], ["file_added"])
-        unchanged = self.monitor.scan(["settings.ini"])
+        self.assertEqual(first["changes"], [])
+        unchanged = self.monitor.scan(["."])
         self.assertEqual(unchanged["changes"], [])
         target.write_text("mode=modified\n", encoding="utf-8")
-        changed = self.monitor.scan(["settings.ini"])
+        changed = self.monitor.scan(["."])
         self.assertEqual([item["event_type"] for item in changed["changes"]], ["file_modified"])
         self.assertNotEqual(
             changed["changes"][0]["details"]["old_sha256"],
             changed["changes"][0]["details"]["new_sha256"],
         )
         self.assertNotIn("mode=modified", json.dumps(changed))
+        (self.root / "new.ini").write_text("new", encoding="utf-8")
+        added = self.monitor.scan(["."])
+        self.assertEqual([item["event_type"] for item in added["changes"]], ["file_added"])
 
     def test_directory_scan_detects_deletion_only_after_complete_scan(self):
         folder = self.root / "critical"
