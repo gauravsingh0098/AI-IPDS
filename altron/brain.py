@@ -21,15 +21,6 @@ class AltronPolicy:
 
     def __init__(self, path="config/altron_policy.json"):
         self.path = Path(path)
-        if case_memory_store is not None:
-            self.case_memory = case_memory_store
-        else:
-            if case_memory_path is None:
-                case_memory_path = (
-                    ":memory:" if str(incident_db_path) == ":memory:" else
-                    str(Path(incident_db_path).expanduser().with_name("ultron_case_memory.sqlite3"))
-                )
-            self.case_memory = CaseMemoryStore(case_memory_path)
         self._lock = RLock()
         self._data = {"enabled": False, "automation_level": "assisted",
             "auto_actions": ["MONITOR", "RATE_LIMIT", "TEMP_BLOCK"],
@@ -101,6 +92,15 @@ class AltronBrain:
                 if store_path is not None:
                     correlation_store = CorrelationStore(store_path)
             self.correlator = CorrelationEngine(store=correlation_store)
+        if case_memory_store is not None:
+            self.case_memory = case_memory_store
+        else:
+            if case_memory_path is None:
+                case_memory_path = (
+                    ":memory:" if str(incident_db_path) == ":memory:" else
+                    str(Path(incident_db_path).expanduser().with_name("ultron_case_memory.sqlite3"))
+                )
+            self.case_memory = CaseMemoryStore(case_memory_path)
         self._lock = RLock()
 
     def _audit(self, event):
