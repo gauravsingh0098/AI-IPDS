@@ -176,6 +176,17 @@ class FileIntegrityTests(unittest.TestCase):
         self.assertFalse(result["available"])
         self.assertEqual(result["scanned_files"], 0)
 
+    def test_total_byte_budget_limits_hashing_and_suppresses_deletions(self):
+        (self.root / "a.bin").write_bytes(b"a" * 600_000)
+        (self.root / "b.bin").write_bytes(b"b" * 600_000)
+        result = self.monitor.scan(
+            ["."], max_file_bytes=1_000_000, max_total_bytes=1_000_000
+        )
+        self.assertTrue(result["truncated"])
+        self.assertFalse(result["complete"])
+        self.assertEqual(result["bytes_hashed"], 600_000)
+        self.assertEqual(result["scanned_files"], 1)
+
     def test_integrity_baseline_capacity_is_bounded_and_reported(self):
         (self.root / "a.txt").write_text("a", encoding="utf-8")
         (self.root / "b.txt").write_text("b", encoding="utf-8")
