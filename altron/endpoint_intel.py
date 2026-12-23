@@ -670,7 +670,7 @@ class EndpointIntelligence:
                     "connections": [], "analysis_only": True}
         try:
             raw = psutil.net_connections(kind="inet")
-        except (psutil.AccessDenied, OSError) as exc:
+        except (psutil.Error, OSError, NotImplementedError) as exc:
             return {"available": False, "reason": str(exc)[:160],
                     "connections": [], "analysis_only": True}
         connections = []
