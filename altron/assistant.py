@@ -94,7 +94,10 @@ class AltronTaskAssistant:
                 intent, argument, domain = "endpoint_history", "", ""
             elif "network connection" in lower or "socket inventory" in lower or "network sockets" in lower:
                 intent, argument, domain = "endpoint_network_snapshot", "", ""
-            elif "endpoint process" in lower or "persistent process scan" in lower:
+            elif any(term in lower for term in (
+                "endpoint process", "persistent process scan", "process monitoring",
+                "process lifecycle scan",
+            )):
                 intent, argument, domain = "endpoint_process_scan", "", ""
             elif "process change" in lower or "new process" in lower or "process delta" in lower:
                 intent, argument, domain = "host_process_delta", "", ""
