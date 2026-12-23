@@ -38,6 +38,7 @@ import os
 import platform
 import re
 import sqlite3
+import subprocess
 import struct
 import sys
 import time
@@ -76,8 +77,10 @@ from PyQt6.QtGui import QColor, QPalette
 
 try:
     from scapy.all import sniff, IP, TCP, UDP, ICMP, Raw, get_if_list, get_if_addr
+    from scapy.utils import PcapNgReader
     SCAPY_OK = True
 except ImportError:
+    PcapNgReader = None
     SCAPY_OK = False
 
 # Windows-only adapter enumeration; Linux uses Scapy's portable interface API.
@@ -932,32 +935,163 @@ class CaptureWorker(QThread):
 
     def __init__(self, iface: str, engine: DetectionEngine, blocked: set, ip_tracker=None):
         super().__init__()
-        self.iface      = iface
-        self.engine     = engine
-        self.blocked    = blocked
-        self.signals    = Signals()
-        self._stop      = Event()
-        self._n         = 0
+        self.iface = iface
+        self.engine = engine
+        self.blocked = blocked
+        self.signals = Signals()
+        self._stop = Event()
+        self._n = 0
         self._ip_tracker = ip_tracker
+        self._capture_process = None
+        self._process_lock = Lock()
 
-    def stop(self): self._stop.set()
+    def stop(self):
+        self._stop.set()
+        with self._process_lock:
+            proc = self._capture_process
+        if proc is not None and proc.poll() is None:
+            try:
+                proc.terminate()
+            except ProcessLookupError:
+                pass
 
     def run(self):
         if not SCAPY_OK:
-            self.signals.error.emit(
-                "Scapy is not installed.\nRun:  pip install scapy\n\n"
-                "Also install Npcap from https://npcap.com\n"
-                "and enable WinPcap compatibility mode.")
+            message = "Scapy is not installed. Run: pip install scapy"
+            if platform.system() == "Windows":
+                message += "\nInstall Npcap with WinPcap compatibility mode."
+            self.signals.error.emit(message)
             return
+
         try:
-            sniff(iface=self.iface, filter=BPF_FILTER,
-                  prn=self._handle, store=False,
-                  stop_filter=lambda _: self._stop.is_set())
-        except Exception as e:
-            self.signals.error.emit(
-                f"Capture failed on '{self.iface}':\n{e}\n\n"
-                "Check:\n1. Npcap installed\n2. Running as Administrator\n"
-                "3. Correct interface selected")
+            if platform.system() == "Linux":
+                self._run_linux_dumpcap()
+            else:
+                sniff(
+                    iface=self.iface,
+                    filter=BPF_FILTER,
+                    prn=self._handle,
+                    store=False,
+                    stop_filter=lambda _: self._stop.is_set()
+                )
+        except Exception as exc:
+            if not self._stop.is_set():
+                if platform.system() == "Linux":
+                    detail = (
+                        "Check that dumpcap is installed and your user "
+                        "has packet-capture permissions."
+                    )
+                else:
+                    detail = (
+                        "Check Npcap, Administrator permissions, "
+                        "and the selected network interface."
+                    )
+                self.signals.error.emit(
+                    f"Capture failed on '{self.iface}':\n{exc}\n\n{detail}"
+                )
+
+    def _run_linux_dumpcap(self):
+        if PcapNgReader is None:
+            raise RuntimeError("Scapy PCAPNG reader is unavailable.")
+        if self._stop.is_set():
+            return
+
+        command = [
+            "dumpcap", "-q",
+            "-i", self.iface,
+            "-f", BPF_FILTER,
+            "-w", "-"
+        ]
+
+        proc = subprocess.Popen(
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            bufsize=0
+        )
+
+        with self._process_lock:
+            self._capture_process = proc
+            if self._stop.is_set() and proc.poll() is None:
+                proc.terminate()
+
+        reader = None
+        reader_error = []
+
+        try:
+            if proc.stdout is None:
+                raise RuntimeError("dumpcap packet stream unavailable.")
+
+            reader = PcapNgReader(proc.stdout)
+
+            # Read packets on a helper thread. stop() terminates dumpcap,
+            # causing EOF and allowing this thread to finish.
+            def consume_packets():
+                try:
+                    while not self._stop.is_set():
+                        try:
+                            packet = reader.read_packet()
+                        except EOFError:
+                            break
+                        if packet is None:
+                            break
+                        self._handle(packet)
+                except Exception as exc:
+                    reader_error.append(exc)
+
+            consumer = Thread(
+                target=consume_packets,
+                name="AI-IPDS-PCAPNG-Reader",
+                daemon=True
+            )
+            consumer.start()
+
+            while consumer.is_alive():
+                consumer.join(timeout=0.2)
+                if self._stop.is_set() and proc.poll() is None:
+                    proc.terminate()
+
+            if reader_error and not self._stop.is_set():
+                raise reader_error[0]
+
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+            try:
+                proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=2)
+
+            if reader is not None:
+                try:
+                    reader.close()
+                except Exception:
+                    pass
+
+            if proc.stdout is not None:
+                try:
+                    proc.stdout.close()
+                except Exception:
+                    pass
+
+            stderr_text = ""
+            if proc.stderr is not None:
+                stderr_text = proc.stderr.read().decode(
+                    "utf-8", errors="replace"
+                ).strip()
+                proc.stderr.close()
+
+            with self._process_lock:
+                if self._capture_process is proc:
+                    self._capture_process = None
+
+        if proc.returncode not in (0, -15) and not self._stop.is_set():
+            raise RuntimeError(
+                stderr_text or
+                f"dumpcap exited with status {proc.returncode}"
+            )
 
     def _handle(self, raw):
         if IP not in raw: return
