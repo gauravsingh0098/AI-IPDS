@@ -17,7 +17,7 @@ class AltronTaskAssistant:
                "redteam_scope_plan", "redteam_add_scope", "redteam_passive_https",
                "threat_lookup", "threat_lookup_live", "pcap_analysis",
                "host_snapshot", "host_process_delta", "endpoint_process_scan",
-               "endpoint_network_snapshot", "file_integrity_scan", "endpoint_history",
+               "endpoint_network_snapshot", "file_integrity_scan", "endpoint_history", "case_memory_search",
                "protection_plan", "soc_guidance"}
 
     def __init__(self, settings_getter, brain, evidence, threat_intel, scope, protection,
@@ -90,6 +90,8 @@ class AltronTaskAssistant:
                 intent, domain = "file_integrity_scan", ""
                 match = re.search(r"(?:paths?|files?)\s*:\s*(.+)$", request, re.I)
                 argument = match.group(1) if match else ""
+            elif "case memory" in lower or "previous reviewed case" in lower or "similar past case" in lower:
+                intent, argument, domain = "case_memory_search", request[:120], ""
             elif "endpoint history" in lower or "process history" in lower:
                 intent, argument, domain = "endpoint_history", "", ""
             elif "network connection" in lower or "socket inventory" in lower or "network sockets" in lower:
@@ -185,6 +187,8 @@ class AltronTaskAssistant:
             if self.endpoint_intel is None:
                 raise RuntimeError("Persistent endpoint intelligence is not configured.")
             result = self.endpoint_intel.history()
+        elif intent == "case_memory_search":
+            result = self.brain.search_case_memory(argument or "", limit=20)
         elif intent == "threat_lookup_live":
             if self.threat_provider is None:
                 raise RuntimeError("Live threat intelligence is not configured.")
