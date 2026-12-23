@@ -9,6 +9,7 @@ from .incident_store import IncidentStore
 from .network_policy import is_protected_address
 from .correlation import CorrelationEngine
 from .correlation_store import CorrelationStore
+from .case_memory import CaseMemoryStore
 
 def utc():
     return datetime.now(timezone.utc).isoformat()
@@ -20,6 +21,15 @@ class AltronPolicy:
 
     def __init__(self, path="config/altron_policy.json"):
         self.path = Path(path)
+        if case_memory_store is not None:
+            self.case_memory = case_memory_store
+        else:
+            if case_memory_path is None:
+                case_memory_path = (
+                    ":memory:" if str(incident_db_path) == ":memory:" else
+                    str(Path(incident_db_path).expanduser().with_name("ultron_case_memory.sqlite3"))
+                )
+            self.case_memory = CaseMemoryStore(case_memory_path)
         self._lock = RLock()
         self._data = {"enabled": False, "automation_level": "assisted",
             "auto_actions": ["MONITOR", "RATE_LIMIT", "TEMP_BLOCK"],
@@ -74,7 +84,8 @@ class AltronBrain:
     def __init__(self, policy=None, audit_path="logs/altron_audit.jsonl",
                  incident_db_path="logs/ultron_incidents.sqlite3", incident_store=None,
                  correlation_engine=None, correlation_store=None,
-                 correlation_store_path=None):
+                 correlation_store_path=None, case_memory_store=None,
+                 case_memory_path=None):
         self.policy = policy or AltronPolicy()
         self.audit_path = Path(audit_path)
         self.store = incident_store or IncidentStore(incident_db_path)
@@ -219,6 +230,21 @@ class AltronBrain:
         self._audit({"event": "model_assessment_recorded", "assessment": safe})
         return safe
 
+    def record_case_outcome(self, incident_id, verdict, analyst, summary, tags=None, evidence_refs=None):
+        """Persist an explicitly analyst-reviewed outcome; it grants no response authority."""
+        if self.store.get_incident(incident_id) is None:
+            raise KeyError("Unknown ULTRON incident.")
+        record = self.case_memory.record_reviewed_outcome(
+            incident_id, verdict, analyst, summary, tags=tags, evidence_refs=evidence_refs
+        )
+        self._audit({"event": "case_outcome_reviewed", "incident_id": str(incident_id)[:80],
+                     "memory_record_id": record["id"], "verdict": record["verdict"],
+                     "analyst": record["analyst"], "authority": "context_only"})
+        return record
+
+    def search_case_memory(self, query="", verdict=None, limit=20):
+        return self.case_memory.search(query=query, verdict=verdict, limit=limit)
+
     def status(self):
         p = self.policy.get()
         counts = self.store.counts()
@@ -226,6 +252,7 @@ class AltronBrain:
             "open_incidents": counts["open"], "active_incidents": counts["active"],
             "incidents_seen": counts["total"],
             "correlation": self.correlator.status(),
+            "case_memory": self.case_memory.status(),
             "capabilities": ["incident triage and evidence-gap analysis",
                 "bounded cross-alert correlation across source activity",
                 "policy-gated five-minute temporary blocking through the existing IPDS response engine",
