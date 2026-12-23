@@ -81,9 +81,10 @@ default); defaults are lower (500 files and 10 MB per file).
 Only SHA-256, file size, relative opaque file key and event timestamps are
 stored. File contents are never stored or returned to the model. New,
 modified and deleted files are integrity signals, not proof of compromise.
-Deletion events are emitted only after a complete scan of the relevant
-explicitly requested file or directory scope. Truncated or partially rejected
-scans cannot claim files were deleted.
+Deletion events are emitted only after a complete scan of an explicitly
+requested directory scope. A missing individual-file path is reported as
+incomplete rather than treated as proof of deletion. Truncated or partially
+rejected scans cannot claim files were deleted.
 
 ## Agent tools
 
