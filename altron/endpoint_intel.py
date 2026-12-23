@@ -332,9 +332,6 @@ class EndpointEventStore:
                 scope_count = int(db.execute(
                     "SELECT COUNT(*) FROM integrity_scopes"
                 ).fetchone()[0])
-                new_scope_keys = [key for key in set(scope_keys) if key not in uninitialized_scopes]
-                # uninitialized_scopes contains scopes absent from the database;
-                # retain that exact set for the bounded capacity check.
                 new_scope_count = len(uninitialized_scopes)
                 scope_capacity_reached = (
                     scope_count + new_scope_count > self.MAX_INTEGRITY_SCOPES
