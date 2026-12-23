@@ -77,6 +77,10 @@ class EndpointEventStore:
                     first_seen TEXT NOT NULL,
                     last_seen TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS integrity_scopes (
+                    scope_key TEXT PRIMARY KEY,
+                    initialized_at TEXT NOT NULL
+                );
             """)
         if os.name == "posix":
             try:
@@ -259,11 +263,21 @@ class EndpointEventStore:
         events, changes = [], []
         now_dt = datetime.now(timezone.utc)
         seen = {item["file_key"] for item in observations}
+        scope_keys = [("dir:" if is_directory else "file:") + prefix
+                      for prefix, is_directory in scopes]
 
         with self._lock:
             db = self._connect()
             try:
                 db.execute("BEGIN IMMEDIATE")
+                uninitialized_scopes = set()
+                for scope_key in scope_keys:
+                    exists = db.execute(
+                        "SELECT 1 FROM integrity_scopes WHERE scope_key=?", (scope_key,)
+                    ).fetchone()
+                    if exists is None:
+                        uninitialized_scopes.add(scope_key)
+
                 for item in observations:
                     key = item["file_key"]
                     old = db.execute(
@@ -271,7 +285,12 @@ class EndpointEventStore:
                         (key,),
                     ).fetchone()
                     if old is None:
-                        event_type = "file_added"
+                        in_new_scope = any(
+                            (key.startswith(prefix) if is_directory else key == prefix)
+                            for (prefix, is_directory), scope_key in zip(scopes, scope_keys)
+                            if scope_key in uninitialized_scopes
+                        )
+                        event_type = "baseline" if in_new_scope else "file_added"
                         old_hash = None
                         first_seen = observed_at
                     elif old["sha256"] != item["sha256"] or int(old["size_bytes"]) != int(item["size_bytes"]):
@@ -291,7 +310,7 @@ class EndpointEventStore:
                              last_seen=excluded.last_seen""",
                         (key, item["sha256"], int(item["size_bytes"]), first_seen, observed_at),
                     )
-                    if event_type != "unchanged":
+                    if event_type not in ("unchanged", "baseline"):
                         detail = {"file_key": key, "old_sha256": old_hash,
                                   "new_sha256": item["sha256"],
                                   "size_bytes": int(item["size_bytes"])}
@@ -300,6 +319,11 @@ class EndpointEventStore:
                         changes.append(event)
 
                 if complete:
+                    for scope_key in scope_keys:
+                        db.execute(
+                            "INSERT OR IGNORE INTO integrity_scopes(scope_key, initialized_at) VALUES (?, ?)",
+                            (scope_key, observed_at),
+                        )
                     rows = db.execute(
                         "SELECT file_key, sha256, size_bytes FROM integrity_baseline"
                     ).fetchall()
