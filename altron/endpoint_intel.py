@@ -411,6 +411,16 @@ class FileIntegrityMonitor:
     MAX_DIRECTORIES = 5000
     MAX_DEPTH = 32
 
+    @staticmethod
+    def _has_symlink_component(path):
+        absolute = Path(os.path.abspath(str(path)))
+        current = Path(absolute.anchor)
+        for part in absolute.parts[1:]:
+            current = current / part
+            if current.is_symlink():
+                return True
+        return False
+
     def __init__(self, store, allowed_roots=None, enabled=False):
         self.store = store
         self.enabled = bool(enabled)
@@ -418,7 +428,7 @@ class FileIntegrityMonitor:
         for raw in list(allowed_roots or [])[:self.MAX_ROOTS]:
             try:
                 path = Path(str(raw)).expanduser()
-                if path.is_symlink():
+                if self._has_symlink_component(path):
                     continue
                 resolved = path.resolve(strict=True)
                 if not resolved.is_dir():
